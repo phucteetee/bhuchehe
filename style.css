@@ -863,7 +863,8 @@ kbd{font-family:inherit;font-size:8.5px;font-weight:800;letter-spacing:.07em;
   background:#ffd166;border:0;box-shadow:0 0 10px rgba(255,209,102,.65)}
 .audioControl small{grid-column:1/-1;font-size:8.5px;letter-spacing:.1em;color:#a09172}
 
-.pausePanel{width:min(540px,95vw);max-height:92vh;overflow-y:auto}
+.pausePanel{width:min(620px,95vw);max-height:92vh;overflow-y:auto}
+.pausePanel .btnRow{gap:10px}
 .compactQuality,.compactAudio{padding:11px 13px;border:1px solid var(--line);border-radius:6px;
   background:rgba(5,10,16,.65);margin-bottom:12px}
 .compactAudio{margin-bottom:18px;border-color:rgba(255,209,102,.22)}

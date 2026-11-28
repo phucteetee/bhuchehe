@@ -346,7 +346,7 @@ function createBots(excludeX, excludeY) {
       b.hpTrail = b.maxHp;
       b.maxArmor = 100;
       b.armor = 35;
-      b.gadget = Math.random() < 0.7 ? 'frag' : 'emp';
+      b.gadget = pick(['frag', 'emp', 'thermite', 'shield']);
       b.gadgetCharges = 1;
     }
     b.aimErr = rand(elite ? 0.055 : 0.095, elite ? 0.105 : 0.19);
@@ -431,6 +431,19 @@ function collideEntity(e) {
       e.y += (dy / d) * (minDist - d);
     }
   }
+  // Collide cleanly with Shield Pylon pedestals.
+  for (let i = 0; i < shieldPylons.length; i++) {
+    const py = shieldPylons[i];
+    const dx = e.x - py.x;
+    const dy = e.y - py.y;
+    const minDist = e.r + 14;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < minDist * minDist && d2 > 0.0001) {
+      const d = Math.sqrt(d2);
+      e.x += (dx / d) * (minDist - d);
+      e.y += (dy / d) * (minDist - d);
+    }
+  }
 }
 
 function moveEntityWithCollision(e, moveX, moveY) {
@@ -471,6 +484,25 @@ function segCircle(x1, y1, x2, y2, cx, cy, r) {
   return segCircleT(x1, y1, x2, y2, cx, cy, r) >= 0;
 }
 
+function segCircleShellT(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const fx = x1 - cx;
+  const fy = y1 - cy;
+  const a = dx * dx + dy * dy;
+  if (a < 0.000001) return -1;
+  const c = fx * fx + fy * fy - r * r;
+  const b = 2 * (fx * dx + fy * dy);
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return -1;
+  const sq = Math.sqrt(disc);
+  const t1 = (-b - sq) / (2 * a);
+  if (t1 > 0.0001 && t1 <= 1) return t1;
+  const t2 = (-b + sq) / (2 * a);
+  if (t2 > 0.0001 && t2 <= 1) return t2;
+  return -1;
+}
+
 function lineBlockedBySmoke(x1, y1, x2, y2) {
   for (let i = 0; i < smokes.length; i++) {
     const sm = smokes[i];
@@ -504,6 +536,7 @@ function switchWeapon(slotIdx) {
   p.burstLeft = 0;
   p.spin = 0;
   p.heat = 0;
+  p.bloom = 0;
   p.spinSoundT = 0;
   p.cooldown = Math.min(p.cooldown, 0.12);
   p.weaponChangeT = 0.22;
@@ -714,6 +747,89 @@ function fireRound(e, angle, isBurstFollowup = false) {
 
   const damageMul = dmgMul * (e === player ? (game.killBoost || 1) : 1);
   const masteryTier = e.isPlayer && typeof getWeaponMasteryTier === 'function' ? getWeaponMasteryTier(e.weapon) : 0;
+  const gfx = getGraphicsSettings();
+
+  if (w.lobbed) {
+    let rawTx, rawTy;
+    if (e.isPlayer) {
+      if (touchState && touchState.aimActive) {
+        rawTx = e.x + Math.cos(angle) * 360;
+        rawTy = e.y + Math.sin(angle) * 360;
+      } else {
+        const mw = screenToWorld(mouse.x, mouse.y);
+        rawTx = mw.x;
+        rawTy = mw.y;
+      }
+    } else if (e.target && e.target.alive) {
+      rawTx = e.target.x + rand(-36, 36);
+      rawTy = e.target.y + rand(-36, 36);
+    } else {
+      rawTx = e.x + Math.cos(angle) * (w.pref || 420);
+      rawTy = e.y + Math.sin(angle) * (w.pref || 420);
+    }
+    const rdx = rawTx - e.x;
+    const rdy = rawTy - e.y;
+    const rawDist = Math.hypot(rdx, rdy) || 1;
+    const targetDist = clamp(rawDist, w.minRange || 120, w.range);
+    const jitterA = angle + (Math.random() - 0.5) * 2 * spread;
+    const boundW = e.inSafeZone ? SAFE_MAP_W - 44 : WORLD - 48;
+    const boundH = e.inSafeZone ? SAFE_MAP_H - 44 : WORLD - 48;
+    const minBound = e.inSafeZone ? 44 : 48;
+    const tx = clamp(e.x + Math.cos(jitterA) * targetDist, minBound, boundW);
+    const ty = clamp(e.y + Math.sin(jitterA) * targetDist, minBound, boundH);
+    const flightDist = Math.hypot(tx - mx, ty - my);
+    const flightT = clamp(flightDist / w.speed, 0.34, 1.25);
+
+    projectiles.push({
+      kind: 'mortarShell',
+      weapon: e.weapon,
+      owner: e,
+      inSafeZone: !!e.inSafeZone,
+      startX: mx,
+      startY: my,
+      x: mx,
+      y: my,
+      tx,
+      ty,
+      vx: (tx - mx) / flightT,
+      vy: (ty - my) / flightT,
+      z: 14,
+      peakZ: clamp(92 + flightDist * 0.22, 110, 245),
+      fuse: flightT,
+      maxFuse: flightT,
+      radius: w.splashRadius || 124,
+      splashDmg: (w.splashDmg || 74) * damageMul,
+      selfDmgMul: w.selfDmgMul != null ? w.selfDmgMul : 0.58,
+      crateDmgMul: w.crateDmgMul || 1.65,
+      knockback: w.knockback || 230,
+      dist: flightDist,
+      color: accent,
+      spin: 0,
+    });
+
+    spawnParticle('flash', flashX, flashY, 0, 0, 0.09, 0.09, 20, '#ffd496', 0, angle);
+    if (gfx.fx >= 1) {
+      spawnParticle('muzzleRing', flashX, flashY, 0, 0, 0.14, 0.14, 26, accent, 0, angle);
+      for (let i = 0; i < 4; i++) {
+        const a = angle + rand(-0.45, 0.45);
+        spawnParticle('spark', flashX, flashY, Math.cos(a) * rand(90, 220), Math.sin(a) * rand(90, 220),
+          rand(0.12, 0.24), 0.24, rand(1.4, 2.6), accent, 5);
+      }
+      spawnParticle('smoke', flashX, flashY, Math.cos(angle) * 28, Math.sin(angle) * 28,
+        0.42, 0.42, 7.5, '#95a5ad', 2);
+    }
+    if (e.isPlayer) {
+      game.shake = Math.max(game.shake, w.kick);
+      kickCamera(-Math.cos(angle) * w.kick * 0.72, -Math.sin(angle) * w.kick * 0.72);
+    } else if (!e.inSafeZone && !isPlayerInSafeMap()) {
+      addGunPing(e.x, e.y);
+    }
+    sfx(w.sound, e.x, e.y);
+    if (e.mag <= 0) startReload(e);
+    _fxSafeMap = prevFx;
+    return true;
+  }
+
   for (let i = 0; i < w.pellets; i++) {
     const a = angle + (Math.random() - 0.5) * 2 * spread;
     bullets.push(spawnBullet({
@@ -746,7 +862,6 @@ function fireRound(e, angle, isBurstFollowup = false) {
     }));
   }
 
-  const gfx = getGraphicsSettings();
   const flashScale = w.model === 'shotgun' ? 1.55
     : w.model === 'bazooka' ? 1.95
     : (w.model === 'sniper' || w.model === 'railgun') ? 1.75
@@ -944,6 +1059,24 @@ function explodeArea(x, y, radius, maxDmg, source, tag = 'BLAST', opts = {}) {
 
   const r2 = radius * radius;
   // Separate Safe Zone Map explosions ONLY affect firing-range target dummies.
+  // EMP blasts overload and shatter active Shield Domes in radius.
+  for (let i = 0; i < domes.length; i++) {
+    const dm = domes[i];
+    if (!!dm.inSafeZone !== !!inSafe || dm.owner === source || dm.hp <= 0) continue;
+    if (distance(x, y, dm.x, dm.y) <= g.radius + dm.r) {
+      dm.hp -= 185;
+      dm.hitFlash = 0.2;
+      for (let s = 0; s < 6; s++) {
+        const a = rand(0, TAU);
+        spawnParticle('spark', dm.x + Math.cos(a) * dm.r * 0.7, dm.y + Math.sin(a) * dm.r * 0.7,
+          Math.cos(a) * 140, Math.sin(a) * 140, 0.24, 0.24, 2.2, '#5ee7ff', 4);
+      }
+      if (dm.hp <= 0 && source === player) {
+        const msg = typeof t === 'function' ? t('shieldShatter') : 'SHIELD SHATTERED';
+        spawnText(dm.x, dm.y - 24, msg, '#5ee7ff', 13, 1.0);
+      }
+    }
+  }
   if (inSafe) {
     if (safeZoneDummies.length) {
       for (let i = 0; i < safeZoneDummies.length; i++) {
@@ -1035,6 +1168,24 @@ function detonateEMP(x, y, g, source, inSafe = false) {
     if (pd < 600) game.shake = Math.max(game.shake, (1 - pd / 600) * 6);
   }
   const r2 = g.radius * g.radius;
+  // EMP blasts overload and shatter active Shield Domes in radius.
+  for (let i = 0; i < domes.length; i++) {
+    const dm = domes[i];
+    if (!!dm.inSafeZone !== !!inSafe || dm.owner === source || dm.hp <= 0) continue;
+    if (distance(x, y, dm.x, dm.y) <= g.radius + dm.r) {
+      dm.hp -= 185;
+      dm.hitFlash = 0.2;
+      for (let s = 0; s < 6; s++) {
+        const a = rand(0, TAU);
+        spawnParticle('spark', dm.x + Math.cos(a) * dm.r * 0.7, dm.y + Math.sin(a) * dm.r * 0.7,
+          Math.cos(a) * 140, Math.sin(a) * 140, 0.24, 0.24, 2.2, '#5ee7ff', 4);
+      }
+      if (dm.hp <= 0 && source === player) {
+        const msg = typeof t === 'function' ? t('shieldShatter') : 'SHIELD SHATTERED';
+        spawnText(dm.x, dm.y - 24, msg, '#5ee7ff', 13, 1.0);
+      }
+    }
+  }
   if (inSafe) {
     for (let i = 0; i < safeZoneDummies.length; i++) {
       const dm = safeZoneDummies[i];
@@ -1081,6 +1232,31 @@ function updateProjectiles(dt) {
     const inSafe = !!pr.inSafeZone;
     _fxSafeMap = inSafe;
     pr.fuse -= dt;
+
+    if (pr.kind === 'mortarShell') {
+      const prog = clamp(1 - pr.fuse / Math.max(0.01, pr.maxFuse), 0, 1);
+      pr.x = lerp(pr.startX, pr.tx, prog);
+      pr.y = lerp(pr.startY, pr.ty, prog);
+      pr.z = Math.sin(prog * Math.PI) * (pr.peakZ || 160);
+      if (getGraphicsSettings().fx >= 1 && Math.random() < 0.45) {
+        spawnParticle('smoke', pr.x, pr.y - pr.z * 0.48, rand(-14, 14), rand(-14, 14),
+          0.28, 0.28, rand(3.5, 6), '#a8b6be', 2.2);
+      }
+      if (pr.fuse <= 0) {
+        explodeArea(pr.tx, pr.ty, pr.radius, pr.splashDmg, pr.owner, pr.weapon || 'mortar', {
+          inSafeZone: inSafe,
+          selfDmgMul: pr.selfDmgMul != null ? pr.selfDmgMul : 0.58,
+          crateDmgMul: pr.crateDmgMul || 1.65,
+          knockback: pr.knockback || 230,
+          dist: pr.dist || 300,
+          countSplashHit: true,
+        });
+        const last = projectiles.pop();
+        if (i < projectiles.length) projectiles[i] = last;
+      }
+      continue;
+    }
+
     pr.spin += dt * 9;
 
     // Move + bounce off current map walls & obstacles.
@@ -1210,15 +1386,16 @@ function updateHazards(dt) {
       }
       continue;
     }
-    const targets = allEntities().slice();
-    for (const e of targets) {
-      if (!e.alive || e.inSafeZone) continue;
+    const burnEntity = (e) => {
+      if (!e || !e.alive || e.inSafeZone) return;
       const dx = e.x - hz.x;
       const dy = e.y - hz.y;
-      if (dx * dx + dy * dy > (hz.r + e.r * 0.5) * (hz.r + e.r * 0.5)) continue;
+      if (dx * dx + dy * dy > (hz.r + e.r * 0.5) * (hz.r + e.r * 0.5)) return;
       const selfMul = e === hz.owner ? 0.35 : 1;
       damage(e, stepDmg * selfMul, hz.owner, { weapon: 'THERMITE', dist: Math.hypot(dx, dy), blast: true });
-    }
+    };
+    burnEntity(player);
+    for (let k = 0; k < bots.length; k++) burnEntity(bots[k]);
     // Burn destructible crates rapidly & ignite fuel barrels
     const nearObs = queryObstacles(hz.x - hz.r, hz.y - hz.r, hz.x + hz.r, hz.y + hz.r);
     for (let k = 0; k < nearObs.length; k++) {
@@ -1369,7 +1546,7 @@ function damageObstacle(o, dmg, source) {
         const crateWeapons = [
           'smg', 'shotgun', 'revolver',
           'rifle', 'rifle', 'pulse', 'pulse', 'dmr', 'dmr',
-          'lmg', 'lmg', 'ricochet', 'ricochet', 'cryo', 'cryo', 'sniper', 'sniper',
+          'lmg', 'lmg', 'ricochet', 'ricochet', 'cryo', 'cryo', 'mortar', 'mortar', 'sniper', 'sniper',
           'bazooka', 'minigun', 'railgun',
         ];
         pickups.push({
@@ -1423,6 +1600,7 @@ function detonateCryoBarrel(x, y, source) {
     e.burstLeft = 0;
     e.burstT = 0;
     e.spin = 0;
+    e.spinSoundT = 0;
     damage(e, 38 * mul, source, { weapon: 'CRYO', dist: Math.sqrt(d2), blast: true });
     if (source === player && e !== player) spawnText(e.x, e.y - 48, 'FROZEN', '#8ef5ff', 11, 0.9);
   }
@@ -1819,7 +1997,7 @@ function findBotCover(b, threat) {
 function findIncomingBullet(e) {
   for (let i = 0; i < bullets.length; i++) {
     const bullet = bullets[i];
-    if (bullet.owner === e) continue;
+    if (bullet.inSafeZone || bullet.owner === e) continue;
     const speed2 = bullet.vx * bullet.vx + bullet.vy * bullet.vy;
     if (speed2 < 1) continue;
     const rx = e.x - bullet.x;
@@ -1838,11 +2016,13 @@ function findIncomingBullet(e) {
 function findDangerousProjectile(e) {
   for (let i = 0; i < projectiles.length; i++) {
     const pr = projectiles[i];
-    if (pr.kind === 'smoke' || pr.kind === 'shield') continue;
+    if (pr.inSafeZone || pr.kind === 'smoke' || pr.kind === 'shield') continue;
     const r = pr.radius + 26;
-    const dx = e.x - pr.x;
-    const dy = e.y - pr.y;
-    if (dx * dx + dy * dy <= r * r) return pr;
+    const px = pr.kind === 'mortarShell' ? pr.tx : pr.x;
+    const py = pr.kind === 'mortarShell' ? pr.ty : pr.y;
+    const dx = e.x - px;
+    const dy = e.y - py;
+    if (dx * dx + dy * dy <= r * r) return { x: px, y: py, radius: pr.radius };
   }
   for (let i = 0; i < hazards.length; i++) {
     const hz = hazards[i];
@@ -1932,6 +2112,7 @@ function updateBot(b, dt) {
   if (b.thinkT <= 0) {
     b.thinkT = rand(0.22, 0.42);
     acquireTarget(b);
+    if (b.lootTarget && !pickups.includes(b.lootTarget)) b.lootTarget = null;
     if (!b.target) findBotLoot(b);
     else b.lootTarget = null;
     if (b.target && (b.hp < b.maxHp * 0.34 || b.reloading)) {
@@ -1939,12 +2120,29 @@ function updateBot(b, dt) {
     } else {
       b.coverSpot = null;
     }
-    // Elite bots can flush targets behind cover with a Frag/EMP!
+    // Elite bots use defensive Shield Domes when low, or flush cover with Frag/EMP/Thermite!
     if (b.elite && b.gadgetCharges > 0 && b.gadgetCd <= 0 && b.target && b.target.alive) {
       const td = distance(b.x, b.y, b.target.x, b.target.y);
-      if (td > 165 && td < 360 && !botLOS(b, b.target) && Math.random() < 0.22) {
+      if (b.gadget === 'shield' && b.hp < b.maxHp * 0.55 && botLOS(b, b.target)) {
+        throwGadget(b, b.x, b.y);
+      } else if (b.gadget !== 'shield' && b.gadget !== 'smoke' && td > 165 && td < 360 &&
+          !botLOS(b, b.target) && Math.random() < 0.25) {
         throwGadget(b, b.target.x + rand(-25, 25), b.target.y + rand(-25, 25));
       }
+    }
+    // Opportunistically recharge armor at nearby Shield Pylons when idle.
+    b.pylonTarget = null;
+    if (!b.target && !b.lootTarget && b.armor < b.maxArmor * 0.45 && shieldPylons.length) {
+      let bestPy = null;
+      let bestD2 = 520 * 520;
+      for (let k = 0; k < shieldPylons.length; k++) {
+        const py = shieldPylons[k];
+        if (py.cooldown > 0 || py.charge < 12) continue;
+        if (zone && (py.x - zone.x) * (py.x - zone.x) + (py.y - zone.y) * (py.y - zone.y) > zone.r * zone.r) continue;
+        const d2 = (py.x - b.x) * (py.x - b.x) + (py.y - b.y) * (py.y - b.y);
+        if (d2 < bestD2) { bestD2 = d2; bestPy = py; }
+      }
+      b.pylonTarget = bestPy;
     }
   }
   if (b.target && (!b.target.alive || b.target.inSafeZone || (b.target.stealth && distance(b.x, b.y, b.target.x, b.target.y) > 130))) b.target = null;
@@ -1990,6 +2188,9 @@ function updateBot(b, dt) {
   } else if (b.lootTarget && pickups.includes(b.lootTarget)) {
     tx = b.lootTarget.x;
     ty = b.lootTarget.y;
+  } else if (b.pylonTarget && b.pylonTarget.cooldown <= 0 && b.armor < b.maxArmor * 0.85) {
+    tx = b.pylonTarget.x;
+    ty = b.pylonTarget.y;
   } else {
     b.wanderT -= dt;
     if (!b.wander || b.wanderT <= 0 || distance(b.x, b.y, b.wander.x, b.wander.y) < 80) {
@@ -2111,8 +2312,8 @@ function updateBot(b, dt) {
   const lateGame = !zone || zone.phase >= 2;
   const baseRange = lateGame || b.role === 'hunter' ? 290 + b.aggression * 155 : 240;
   const fireRange = Math.min(w.range, Math.max(baseRange, w.pref));
-  const safeRocketDist = w.explosive ? (w.splashRadius || 138) * 1.12 : 0;
-  if (t && t.alive && targetDist < fireRange && botLOS(b, t)) {
+  const safeRocketDist = w.explosive ? (w.minRange || (w.splashRadius || 138) * 1.12) : 0;
+  if (t && t.alive && targetDist < fireRange && (botLOS(b, t) || w.lobbed)) {
     const aim = Math.atan2(t.y - b.y, t.x - b.x);
     const turn = 5.8 * dt;
     b.angle += clamp(angleDiff(b.angle, aim), -turn, turn);
@@ -2180,7 +2381,25 @@ function updateBullets(dt) {
       const ny = b.y + uy * stepLen;
 
       // Dedicated Safe Zone Map bullet simulation (100% isolated from Combat Map)
-      if (inSafe) {
+      // EMP blasts overload and shatter active Shield Domes in radius.
+  for (let i = 0; i < domes.length; i++) {
+    const dm = domes[i];
+    if (!!dm.inSafeZone !== !!inSafe || dm.owner === source || dm.hp <= 0) continue;
+    if (distance(x, y, dm.x, dm.y) <= g.radius + dm.r) {
+      dm.hp -= 185;
+      dm.hitFlash = 0.2;
+      for (let s = 0; s < 6; s++) {
+        const a = rand(0, TAU);
+        spawnParticle('spark', dm.x + Math.cos(a) * dm.r * 0.7, dm.y + Math.sin(a) * dm.r * 0.7,
+          Math.cos(a) * 140, Math.sin(a) * 140, 0.24, 0.24, 2.2, '#5ee7ff', 4);
+      }
+      if (dm.hp <= 0 && source === player) {
+        const msg = typeof t === 'function' ? t('shieldShatter') : 'SHIELD SHATTERED';
+        spawnText(dm.x, dm.y - 24, msg, '#5ee7ff', 13, 1.0);
+      }
+    }
+  }
+  if (inSafe) {
         if (nx < 34 || nx > SAFE_MAP_W - 34 || ny < 34 || ny > SAFE_MAP_H - 34) {
           if (b.bounces > 0) {
             const hitX = nx < 34 || nx > SAFE_MAP_W - 34;
@@ -2301,54 +2520,18 @@ function updateBullets(dt) {
         break;
       }
 
-      // 0.5. Active Shield Domes block enemy projectiles crossing the dome shell
-      let domeBlocked = false;
+      // 0.5. Active Shield Domes test along this sub-step segment (ordered by exact distance t)
+      let domeHit = null;
+      let domeT = 2;
       for (let k = 0; k < domes.length; k++) {
         const dm = domes[k];
         if (dm.inSafeZone || dm.hp <= 0 || dm.owner === b.owner) continue;
-        const dPrev = Math.hypot(b.x - dm.x, b.y - dm.y);
-        const dNext = Math.hypot(nx - dm.x, ny - dm.y);
-        const crossed = (dPrev > dm.r && dNext <= dm.r) || (dPrev < dm.r && dNext >= dm.r);
-        if (!crossed) continue;
-        dm.hp -= b.dmg;
-        dm.hitFlash = 0.16;
-        const ix = (b.x + nx) * 0.5;
-        const iy = (b.y + ny) * 0.5;
-        spawnHitSparks(ix, iy, '#5ee7ff');
-        sfx('shieldHit', ix, iy);
-        if (b.bounces > 0 && !b.explosive) {
-          const rdx = ix - dm.x;
-          const rdy = iy - dm.y;
-          const rl = Math.hypot(rdx, rdy) || 1;
-          const nrmX = rdx / rl;
-          const nrmY = rdy / rl;
-          const dot = b.vx * nrmX + b.vy * nrmY;
-          spawnBeam(b.startX, b.startY, ix, iy, b.color, 2.2, 0.2);
-          b.vx -= 2 * dot * nrmX;
-          b.vy -= 2 * dot * nrmY;
-          b.angle = Math.atan2(b.vy, b.vx);
-          b.bounces--;
-          b.bounceCount++;
-          b.dmg *= (1 + b.bounceBonus);
-          b.startX = ix;
-          b.startY = iy;
-          b.x = ix;
-          b.y = iy;
-          sfx('bounceShot', ix, iy);
-        } else {
-          if (b.explosive) {
-            explodeArea(ix, iy, b.splashRadius, b.splashDmg, b.owner, b.weapon, {
-              inSafeZone: false, selfDmgMul: b.selfDmgMul, crateDmgMul: b.crateDmgMul,
-              knockback: b.knockback, dist: b.travelled, countSplashHit: true,
-            });
-          }
-          b.x = ix; b.y = iy;
-          done = true;
+        const dtShell = segCircleShellT(b.x, b.y, nx, ny, dm.x, dm.y, dm.r);
+        if (dtShell > 0 && dtShell < domeT) {
+          domeT = dtShell;
+          domeHit = dm;
         }
-        domeBlocked = true;
-        break;
       }
-      if (domeBlocked) break;
 
       // 1. Find earliest obstacle hit along this sub-step segment (cover blocks shots first!)
       let obsHit = null;
@@ -2395,6 +2578,52 @@ function updateBullets(dt) {
             Math.abs(bar.y - b.y) > bar.r + stepLen + 2) continue;
         const t = segCircleT(b.x, b.y, nx, ny, bar.x, bar.y, bar.r);
         if (t >= 0 && t < barT) { barT = t; barHit = bar; }
+      }
+
+      // Resolve Shield Dome barrier first only if it is strictly before obstacle, barrel & entity.
+      if (domeHit && domeT <= obsT && domeT <= hitT && domeT <= barT) {
+        const ix = b.x + (nx - b.x) * domeT;
+        const iy = b.y + (ny - b.y) * domeT;
+        const hitDist = b.travelled + stepLen * domeT;
+        domeHit.hp -= b.dmg;
+        domeHit.hitFlash = 0.16;
+        spawnHitSparks(ix, iy, '#5ee7ff');
+        sfx('shieldHit', ix, iy);
+        if (b.bounces > 0 && !b.explosive) {
+          const rdx = ix - domeHit.x;
+          const rdy = iy - domeHit.y;
+          const rl = Math.hypot(rdx, rdy) || 1;
+          const nrmX = rdx / rl;
+          const nrmY = rdy / rl;
+          const outside = Math.hypot(b.x - domeHit.x, b.y - domeHit.y) >= domeHit.r;
+          const dot = b.vx * nrmX + b.vy * nrmY;
+          spawnBeam(b.startX, b.startY, ix, iy, b.bounceCount > 0 ? '#ffd166' : b.color, 2.2, 0.2);
+          b.vx -= 2 * dot * nrmX;
+          b.vy -= 2 * dot * nrmY;
+          b.angle = Math.atan2(b.vy, b.vx);
+          b.bounces--;
+          b.bounceCount++;
+          b.dmg *= (1 + b.bounceBonus);
+          b.hitId = 0;
+          b.x = ix + nrmX * (outside ? 2.5 : -2.5);
+          b.y = iy + nrmY * (outside ? 2.5 : -2.5);
+          b.startX = b.x;
+          b.startY = b.y;
+          b.travelled = hitDist;
+          sfx('bounceShot', ix, iy);
+          break;
+        }
+        if (b.explosive) {
+          explodeArea(ix, iy, b.splashRadius, b.splashDmg, b.owner, b.weapon, {
+            inSafeZone: false, selfDmgMul: b.selfDmgMul, crateDmgMul: b.crateDmgMul,
+            knockback: b.knockback, dist: hitDist, countSplashHit: true,
+          });
+        }
+        b.x = ix;
+        b.y = iy;
+        b.travelled = hitDist;
+        done = true;
+        break;
       }
 
       // Resolve obstacle first if it is closer than (or tied with) any entity/barrel.
@@ -2531,10 +2760,14 @@ function updateBullets(dt) {
         }
         spawnHitSparks(ix, iy, isCrit ? '#ffd166' : b.color);
         spawnParticle('shock', ix, iy, 0, 0, 0.22, 0.22, isCrit ? 46 : 34, isCrit ? '#ffd166' : b.color, 0);
+        if (b.owner === player && b.bounceCount > 0) {
+          spawnText(ix, iy - 30, 'BANK ×' + b.bounceCount, '#ffd166', 12, 0.85);
+        }
         damage(hit, finalDmg, b.owner === hit ? null : b.owner, {
           weapon: b.weapon,
           dist: hitDist,
           crit: isCrit,
+          bounces: b.bounceCount,
         });
 
         if (b.pierce > 0) {
@@ -2594,6 +2827,8 @@ function updateBullets(dt) {
       if (b.beam) {
         spawnBeam(b.startX, b.startY, b.x, b.y, b.color,
           b.weapon === 'railgun' ? 4.8 : 2.6, b.weapon === 'railgun' ? 0.42 : 0.28);
+      } else if (b.disc && b.bounceCount > 0) {
+        spawnBeam(b.startX, b.startY, b.x, b.y, '#ffd166', 2.2, 0.18);
       }
       releaseBullet(b);
       const last = bullets.pop();
@@ -2695,7 +2930,9 @@ function damage(target, amount, source, opts = {}) {
   if (!opts.storm) spawnHitSparks(target.x, target.y, target === player ? '#8beeff' : '#ffb199');
 
   if (target.hp <= 0) {
-    killEntity(target, source, !!opts.storm, { weapon: opts.weapon, dist: opts.dist, blast: !!opts.blast });
+    killEntity(target, source, !!opts.storm, {
+      weapon: opts.weapon, dist: opts.dist, blast: !!opts.blast, bounces: opts.bounces || 0,
+    });
   }
   _fxSafeMap = prevFx;
 }
@@ -2732,12 +2969,20 @@ function killEntity(e, source, byStorm, info = {}) {
         const g = GADGETS[source.gadget] || GADGETS.frag;
         if (source.gadgetCharges < g.maxCharges) source.gadgetCharges++;
       }
-      showToast(source.killStreak + ' ELIMINATION STREAK', 1500, 'gold');
+      showToast(source.killStreak + ' ' + (typeof t === 'function' ? t('streakLabel') : 'ELIMINATION STREAK'), 1500, 'gold');
       sfx('streak');
       spawnParticle('wave', source.x, source.y, 0, 0, 0.55, 0.55, source.r * 4, '#ffd166', 0);
     }
     const baseAura = e.elite ? 1500 : 1000;
-    const totalAura = Math.round(baseAura * (getGameMode().auraMul || 1));
+    let totalAura = Math.round(baseAura * (getGameMode().auraMul || 1));
+    if (!isPracticeMode() && hotZone && distance(e.x, e.y, hotZone.x, hotZone.y) <= hotZone.r) {
+      totalAura = Math.round(totalAura * 1.5);
+      spawnText(e.x, e.y - 46, 'HOT ZONE +50%', '#ffd166', 12, 1.0);
+    }
+    if (info.bounces > 0) {
+      totalAura += Math.round(250 * (getGameMode().auraMul || 1));
+      if (typeof showToast === 'function' && typeof t === 'function') showToast(t('bankShot'), 1100, 'gold');
+    }
     grantAura(totalAura);
 
     const weapon = info.weapon || source.weapon;
@@ -2751,15 +2996,28 @@ function killEntity(e, source, byStorm, info = {}) {
       if (weapon === 'sniper' || weapon === 'railgun') track('sniperKills', 1);
       else if (weapon === 'shotgun') track('shotgunKills', 1);
       else if (weapon === 'rifle' || weapon === 'dmr' || weapon === 'pulse' || weapon === 'ricochet') track('rifleKills', 1);
-      else if (weapon === 'lmg' || weapon === 'minigun' || weapon === 'bazooka' || weapon === 'cryo') track('heavyKills', 1);
+      else if (weapon === 'lmg' || weapon === 'minigun' || weapon === 'bazooka' || weapon === 'cryo' || weapon === 'mortar') track('heavyKills', 1);
       if (dist >= 900) track('longshot', 1);
+    }
+  }
+  if (e === bountyTarget) {
+    bountyTarget = null;
+    bountyTimer = 55;
+    if (source === player && e !== player) {
+      player.armor = Math.min(player.maxArmor, player.armor + 40);
+      grantAura(1500);
+      sfx('bounty');
+      if (typeof showToast === 'function' && typeof t === 'function') {
+        showToast(t('bountyElim') + ' · +1,500 AURA', 1900, 'gold');
+      }
     }
   }
   const practice = isPracticeMode();
   if (e.isPlayer) {
     if (practice) {
       if (typeof addFeed === 'function') {
-        if (byStorm || !source) addFeed('THE STORM', e.name, true, false, null, false, false);
+        const stormName = typeof t === 'function' ? t('theStorm') : 'THE STORM';
+        if (byStorm || !source) addFeed(stormName, e.name, true, false, null, false, false);
         else addFeed(source.name, e.name, false, source === player, info.weapon || source.weapon, !!info.blast, source === e);
       }
       spawnDeathBurst(e, source);
@@ -2773,7 +3031,8 @@ function killEntity(e, source, byStorm, info = {}) {
   }
 
   if (typeof addFeed === 'function' && !isPlayerInSafeMap()) {
-    if (byStorm || !source) addFeed('THE STORM', e.name, true, false, null, false, false);
+    const stormName = typeof t === 'function' ? t('theStorm') : 'THE STORM';
+    if (byStorm || !source) addFeed(stormName, e.name, true, false, null, false, false);
     else addFeed(source.name, e.name, false, source === player, info.weapon || source.weapon, !!info.blast, source === e);
   }
 
@@ -2810,8 +3069,8 @@ function dropLoot(e) {
       drop({ kind: 'weapon', weapon: e.weapon, skin: e.skin });
     } else {
       const dropPool = e.elite
-        ? ['rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'lmg', 'sniper', 'minigun', 'bazooka', 'railgun']
-        : ['smg', 'shotgun', 'revolver', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'lmg', 'sniper', 'bazooka', 'minigun'];
+        ? ['rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper', 'minigun', 'bazooka', 'railgun']
+        : ['smg', 'shotgun', 'revolver', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper', 'bazooka', 'minigun'];
       drop({
         kind: 'weapon',
         weapon: pick(dropPool),
@@ -2840,6 +3099,7 @@ function equipWeaponToEntity(e, p, slotIdx) {
     e.burstLeft = 0;
     e.spin = 0;
     e.heat = 0;
+    e.bloom = 0;
     e.spinSoundT = 0;
     e.weaponChangeT = 0.26;
     if (!e.isPlayer) {
@@ -2913,11 +3173,11 @@ function interactPickup() {
     const oldCharges = p.gadgetCharges;
     const g = GADGETS[target.gadget] || GADGETS.frag;
     p.gadget = g.id;
-    p.gadgetCharges = Math.min(g.maxCharges, 2);
+    p.gadgetCharges = target.charges != null ? Math.min(g.maxCharges, target.charges) : Math.min(g.maxCharges, 2);
     pickupBurst(target);
     pickups.splice(idx, 1);
     sfx('pickup');
-    showToast(g.name + ' EQUIPPED', 1200);
+    showToast(g.name + ' ×' + p.gadgetCharges, 1200);
     if (oldCharges > 0 && oldG !== g.id) {
       let dx = p.x;
       let dy = p.y;
@@ -2927,7 +3187,7 @@ function interactPickup() {
         if (!pointInObstacle(cx, cy, 14)) { dx = cx; dy = cy; break; }
       }
       pickups.push({
-        kind: 'gadget', gadget: oldG,
+        kind: 'gadget', gadget: oldG, charges: oldCharges,
         x: dx, y: dy, phase: rand(0, TAU), dropLock: 0.75,
       });
     }
@@ -3041,7 +3301,7 @@ function applyAutoPickup(e, p) {
     const g = GADGETS[p.gadget] || GADGETS.frag;
     if (e.gadgetCharges <= 0) {
       e.gadget = g.id;
-      e.gadgetCharges = Math.min(g.maxCharges, 2);
+      e.gadgetCharges = p.charges != null ? Math.min(g.maxCharges, p.charges) : Math.min(g.maxCharges, 2);
       sfx('pickup');
       showToast(g.name + ' ×' + e.gadgetCharges, 1100);
       pickupBurst(p);
@@ -3228,6 +3488,7 @@ function selectSafeZoneWeapon(weaponKey, skinKey = null, targetSlot = -1) {
   p.burstLeft = 0;
   p.spin = 0;
   p.heat = 0;
+  p.bloom = 0;
   p.spinSoundT = 0;
   p.weaponChangeT = 0.24;
   sfx('pickup');
@@ -3295,8 +3556,9 @@ function teleportToCombat() {
   p.hpTrail = p.maxHp;
   p.armor = Math.max(p.armor, getPlayerPerk().id === 'vanguard' ? 60 : 40);
   p.reloading = false; p.reloadT = 0;
-  p.burstLeft = 0; p.spin = 0; p.heat = 0;
-  p.jamT = 0; p.slowT = 0;
+  p.burstLeft = 0; p.spin = 0; p.heat = 0; p.bloom = 0;
+  p.jamT = 0; p.slowT = 0; p.speedBoostT = 0;
+  p.stealth = false; p.stealthBreakT = 0; p.pylonLink = null; p.dashCd = 0;
   for (let i = 0; i < 2; i++) {
     if (p.slots[i]) p.slots[i].mag = WEAPONS[p.slots[i].weapon].mag;
   }
@@ -3314,7 +3576,7 @@ function teleportToCombat() {
   sfx('boost');
   spawnParticle('wave', p.x, p.y, 0, 0, 0.65, 0.65, 110, '#5ee7ff', 0);
   spawnParticle('shock', p.x, p.y, 0, 0, 0.42, 0.42, 82, '#ffd166', 0);
-  showToast('COMBAT ARENA · PRESS H FOR SAFE ZONE', 1600, 'gold');
+  showToast(typeof t === 'function' ? t('combatArenaToast') : 'COMBAT ARENA · PRESS H FOR SAFE ZONE', 1600, 'gold');
   if (typeof syncSafeZonePanelUI === 'function') syncSafeZonePanelUI();
   _fxSafeMap = prevFx;
   return true;
@@ -3336,8 +3598,9 @@ function returnToSafeZone() {
   p.hpTrail = p.maxHp;
   p.armor = p.maxArmor;
   p.reloading = false; p.reloadT = 0;
-  p.burstLeft = 0; p.spin = 0; p.heat = 0;
-  p.jamT = 0; p.slowT = 0;
+  p.burstLeft = 0; p.spin = 0; p.heat = 0; p.bloom = 0;
+  p.jamT = 0; p.slowT = 0; p.speedBoostT = 0;
+  p.stealth = false; p.stealthBreakT = 0; p.pylonLink = null; p.dashCd = 0;
   for (let i = 0; i < 2; i++) {
     if (p.slots[i]) p.slots[i].mag = WEAPONS[p.slots[i].weapon].mag;
   }
@@ -3354,7 +3617,7 @@ function returnToSafeZone() {
   _fxSafeMap = true;
   sfx('boost');
   spawnParticle('wave', p.x, p.y, 0, 0, 0.55, 0.55, 96, '#5ee7ff', 0);
-  showToast('SAFE ZONE · [E] PEDESTALS · [B] ARMORY · [T] COMBAT', 1800);
+  showToast(typeof t === 'function' ? t('safeZoneToast') : 'SAFE ZONE · [E] PEDESTALS · [B] ARMORY · [T] COMBAT', 1800);
   if (typeof syncSafeZonePanelUI === 'function') syncSafeZonePanelUI();
   _fxSafeMap = prevFx;
   return true;
@@ -3417,7 +3680,7 @@ function respawnPracticeBot(b) {
   }
   b.firePause = 0;
   b.burst = wDef.spinUp ? randInt(12, 22) : (wDef.explosive ? 1 : randInt(2, 4));
-  b.gadget = Math.random() < 0.7 ? 'frag' : 'emp';
+  b.gadget = pick(['frag', 'emp', 'thermite', 'shield']);
   b.gadgetCharges = elite ? 1 : 0;
   b.spawnT = 0.35;
   const prevFx = _fxSafeMap;
@@ -3458,7 +3721,7 @@ function respawnPracticePlayer() {
   snapCameraToPlayer();
   sfx('boost');
   spawnParticle('wave', p.x, p.y, 0, 0, 0.6, 0.6, 105, '#5ee7ff', 0);
-  showToast('RESPAWNED · PRESS H FOR SAFE ZONE', 1600, 'gold');
+  showToast(typeof t === 'function' ? t('respawnedToast') : 'RESPAWNED · PRESS H FOR SAFE ZONE', 1600, 'gold');
   _fxSafeMap = prevFx;
 }
 
@@ -3549,7 +3812,7 @@ function updateZone(dt) {
       z.timer = p.shrink / speedMul;
       z.shrinkTotal = z.timer;
       if (typeof showToast === 'function') {
-        showToast('THE ZONE IS CLOSING', 1900, 'warn');
+        showToast(typeof t === 'function' ? t('zoneClosing') : 'THE ZONE IS CLOSING', 1900, 'warn');
       }
       sfx('zone');
     }
@@ -3576,13 +3839,83 @@ function updateZone(dt) {
   }
 
   if (game.state !== 'playing') return;
-  const zoneTargets = allEntities().slice();
-  for (const e of zoneTargets) {
-    if (!e.alive) continue;
+  const applyStorm = (e) => {
+    if (!e || !e.alive) return;
     const dx = e.x - z.x;
     const dy = e.y - z.y;
     if (dx * dx + dy * dy > z.r * z.r) {
       damage(e, z.dps * dt, null, { trueDamage: true, storm: true, silent: true });
+    }
+  };
+  applyStorm(player);
+  for (let k = 0; k < bots.length; k++) applyStorm(bots[k]);
+}
+
+function initHotZone() {
+  if (isPracticeMode()) {
+    hotZone = null;
+    return;
+  }
+  const d = pick(DISTRICTS.slice(1));
+  hotZone = { x: d.x, y: d.y, r: 340, name: d.name, color: d.color };
+}
+
+function spawnHotZoneLoot() {
+  if (!hotZone || isPracticeMode()) return;
+  const weaponPool = ['rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper'];
+  const defs = [
+    { kind: 'weapon', weapon: pick(weaponPool), skin: randomSkin(1.45) },
+    { kind: 'weapon', weapon: pick(weaponPool), skin: randomSkin(1.45) },
+    { kind: 'weapon', weapon: pick(weaponPool), skin: randomSkin(1.45) },
+    { kind: 'armor' },
+    { kind: 'health' },
+    { kind: 'gadget', gadget: pick(['frag', 'emp', 'thermite', 'shield']) },
+  ];
+  for (const def of defs) {
+    for (let tries = 0; tries < 40; tries++) {
+      const a = rand(0, TAU);
+      const rad = rand(40, hotZone.r * 0.72);
+      const x = clamp(hotZone.x + Math.cos(a) * rad, 140, WORLD - 140);
+      const y = clamp(hotZone.y + Math.sin(a) * rad, 140, WORLD - 140);
+      if (pointInObstacle(x, y, 32)) continue;
+      if (shieldPylons.some((p) => distance(x, y, p.x, p.y) < 40)) continue;
+      if (pickups.some((p) => distance(x, y, p.x, p.y) < 54)) continue;
+      pickups.push({ ...def, x, y, phase: rand(0, TAU), dropLock: 0 });
+      break;
+    }
+  }
+}
+
+function updateBounty(dt) {
+  if (isPracticeMode()) {
+    bountyTarget = null;
+    return;
+  }
+  if (bountyTarget && (!bountyTarget.alive || bountyTarget.inSafeZone)) {
+    bountyTarget = null;
+    bountyTimer = 55;
+  }
+  if (bountyTarget) return;
+  bountyTimer -= dt;
+  const alive = aliveCount();
+  if (bountyTimer > 0 || alive < 4 || alive > 20) return;
+
+  let best = null;
+  let bestScore = -1;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive) continue;
+    const score = (b.kills || 0) * 100 + (b.elite ? 55 : 0) + (b.hp + b.armor) * 0.1;
+    if (score > bestScore) {
+      bestScore = score;
+      best = b;
+    }
+  }
+  if (best) {
+    bountyTarget = best;
+    sfx('bounty');
+    if (typeof showToast === 'function' && typeof t === 'function') {
+      showToast(t('bountyActive') + ' · ' + best.name, 2200, 'gold');
     }
   }
 }
@@ -3619,7 +3952,7 @@ function updateSupplyDrop(dt) {
   }
 
   const apexWeapons = ['railgun', 'bazooka', 'minigun'];
-  const bonusWeapons = ['sniper', 'lmg', 'dmr', 'pulse'];
+  const bonusWeapons = ['sniper', 'lmg', 'dmr', 'pulse', 'ricochet', 'cryo', 'mortar'];
   const skin = randomSkin(4.2);
   const bonusSkin = randomSkin(2.6);
   const addSupply = (def, ox = 0, oy = 0) => {
@@ -3650,7 +3983,7 @@ function updateSupplyDrop(dt) {
 
   game.supplyNext = game.matchTime + (getGameMode().supplyGap || 58);
   if (typeof showToast === 'function') {
-    showToast('HIGH-TIER CACHE DEPLOYED', 1900, 'gold');
+    showToast(typeof t === 'function' ? t('cacheDeployed') : 'HIGH-TIER CACHE DEPLOYED', 1900, 'gold');
   }
   sfx('zone');
   if (typeof addGunPing === 'function') addGunPing(pos.x, pos.y);

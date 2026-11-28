@@ -119,6 +119,15 @@ const WEAPONS = {
     color: '#76e8ff', tracer: '#daf9ff', kick: 0.55, len: 42, thick: 14, sound: 'cryo',
     critBonus: 0.04, chill: 0.78, cryo: true, crateDmgMul: 1.15, moveMul: 0.96,
   },
+  mortar: {
+    name: 'MORTAR', short: 'MT', tier: 4, model: 'mortar',
+    dmg: 22, splashDmg: 74, splashRadius: 124, selfDmgMul: 0.58,
+    rpm: 68, mag: 4, reload: 2.35,
+    spread: 0.025, speed: 560, pellets: 1, range: 740, minRange: 120, pref: 460,
+    color: '#ff784f', tracer: '#ffd08f', kick: 5.6, len: 42, thick: 15, sound: 'mortar',
+    canCrit: false, lobbed: true, explosive: true, knockback: 230, crateDmgMul: 1.65,
+    moveMul: 0.92,
+  },
   sniper: {
     name: 'SNIPER', short: 'SR', tier: 4, model: 'sniper',
     dmg: 94, rpm: 52, mag: 4, reload: 2.5,
@@ -293,7 +302,7 @@ const I18N = {
     dailyContracts: 'DAILY CONTRACTS', resetMidnight: 'RESET 00:00',
     combatControls: 'COMBAT CONTROLS', alwaysSprint: 'ALWAYS SPRINT',
     selectMode: 'SELECT MODE', dropIn: 'DROP IN', pressEnter: 'PRESS ENTER TO LAUNCH',
-    tagline: '30-operator expanded arena. 14 weapons including Ricochet & Cryo Beam, 5 gadgets, Cryo barrels, Shield Pylons & Stealth Brushes.',
+    tagline: '30-operator expanded arena. 15 weapons including Mortar, Ricochet & Cryo Beam, 5 gadgets, Hot Zones, Bounties & Shield Pylons.',
     lifetimeAura: 'LIFETIME AURA', trail: 'TRAIL',
     settingsTitle: 'SETTINGS', systemConfig: 'SYSTEM CONFIGURATION', close: 'CLOSE',
     graphicsHead: 'GRAPHICS & PERFORMANCE', multiDevice: 'MULTI-DEVICE ENGINE',
@@ -303,16 +312,15 @@ const I18N = {
     crosshairHead: 'CROSSHAIR CUSTOMIZER', crosshairSub: 'LIVE RETICLE PREVIEW',
     crossStyle: 'STYLE', crossColor: 'COLOR', crossSize: 'SIZE',
     keybindsHead: 'CUSTOM KEYBINDS', keybindsSub: 'CLICK TO REBIND · ESC CANCEL',
-    resetKeys: 'RESET DEFAULTS', pressKey: 'PRESS KEY...',
+    resetKeys: 'RESET DEFAULTS', pressKey: 'PRESS KEY...', keyReserved: 'KEY RESERVED · CHOOSE ANOTHER',
     kbReload: 'Reload', kbDash: 'Dash', kbSwap: 'Switch Gun', kbInteract: 'Loot / Interact', kbGadget: 'Throw Gadget', kbMute: 'Mute Audio',
     armoryEyebrow: 'OPERATOR ARMORY', armoryTitle: 'ROSTER & FINISHERS', backLobby: 'BACK TO LOBBY',
     armoryIntro: '8 PLANET OPERATORS · 5 TRAILS · 6 FINISHER VFX (BUY WITH AURA) · COSMETIC ONLY',
     careerEyebrow: 'SERVICE RECORD', careerTitle: 'CAREER', weaponMastery: 'WEAPON MASTERY (25+ GLOW · 50+ APEX TRACER)',
     matchPaused: 'MATCH PAUSED', holdPosition: 'HOLD POSITION', resume: 'RESUME',
     returnSafe: 'RETURN TO SAFE ZONE', quitLobby: 'QUIT TO LOBBY',
-    playAgain: 'PLAY AGAIN', pressRedeploy: 'PRESS ENTER TO REDEPLOY',
-    modeClassicDesc: '30 operators · 4400m expanded map, 14 weapons, 5 gadgets, Cryo barrels & Shield Pylons',
-    modePracticeDesc: '20 ops · Dedicated Safe Zone map, all 14 weapons & 5 gadgets free, no storm',
+    modeClassicDesc: '30 operators · 4400m map, 15 weapons, 5 gadgets, Hot Zones, Bounties & Shield Pylons',
+    modePracticeDesc: '20 ops · Dedicated Safe Zone map, all 15 weapons & 5 gadgets free, no storm',
     perkVanguardDesc: 'Start with +30 Armor & 90 Max Armor',
     perkStrikerDesc: '-22% Reload time, -25% Dash CD & +8% Crit',
     perkScoutDesc: '+10% Move speed & +35% Minimap radar range',
@@ -322,8 +330,48 @@ const I18N = {
     buffReady: 'COMBAT READY', buffSafe: 'SAFE ZONE · INVULNERABLE', buffStealth: 'STEALTH · CLOAKED',
     buffPylon: 'PYLON · RECHARGING ARMOR', buffEmp: 'EMP JAMMED', buffChilled: 'CRYO CHILLED',
     buffDash: 'DASH · EVADE', buffSpeed: 'SPEED BOOST', buffRegen: 'REGENERATING',
+    buffMortar: 'MORTAR · LOBBED SHELL', buffOrdnance: 'ORDNANCE ARMED', buffRotaryHot: 'ROTARY HOT',
+    buffSpinning: 'SPINNING UP', buffMinigunActive: '6-BARREL ACTIVE', buffStreakDmg: 'STREAK',
     secOperators: 'OPERATORS', secTrails: 'TRAILS', secFinishers: 'FINISHER VFX (BUY WITH AURA)',
     equipped: 'EQUIPPED', equip: 'EQUIP',
+    pillElims: 'ELIMS', pillAlive: 'ALIVE', pillSafe: 'SAFE ZONE', radarLabel: 'RADAR',
+    stormWarnText: 'GET INSIDE THE ZONE', streakLabel: 'ELIMINATION STREAK',
+    szArmoryTitle: 'SAFE ZONE ARMORY', szArmorySub: 'FREE LOADOUT · SEPARATE MAP',
+    szWeapons: 'WEAPONS (15)', szFinish: 'WEAPON FINISH', szGadgets: 'TACTICAL GADGET (5)',
+    szDeploy: 'TELEPORT TO COMBAT', szSlot1: 'SLOT 1', szSlot2: 'SLOT 2',
+    btnSafeZone: 'SAFE ZONE', btnArmory: 'ARMORY', btnCombatTp: 'COMBAT TP',
+    emptySlot: 'EMPTY', factoryFinish: 'FACTORY FINISH',
+    swapGadgetSub: 'SWAP TACTICAL GADGET', safeGadgetRack: 'SAFE ZONE GADGET RACK',
+    pauseGraphics: 'GRAPHICS', pauseAudio: 'AUDIO',
+    pauseHintPractice: 'Practice Mode · Return to Safe Zone or Exit to Lobby',
+    pauseHintRoyale: 'Quitting forfeits unbanked AURA',
+    musicOn: 'MUSIC ON', musicOff: 'MUSIC OFF', volumeWord: 'VOLUME', mutedPrefix: 'MUTED',
+    autoAdaptOn: 'AUTO ADAPT ON', lockedPrefix: 'LOCKED',
+    fpsHudLabel: 'FPS HUD', adaptLabel: 'ADAPT', autoDetect: 'AUTO DETECT', graphicsPrefix: 'GRAPHICS',
+    availableAura: 'AVAILABLE AURA', available: 'AVAILABLE',
+    elimVfx: 'ELIMINATION VFX', moveTrail: 'MOVEMENT TRAIL', unlockedToast: 'UNLOCKED',
+    contractsMidnight: 'CONTRACTS REFRESH AT MIDNIGHT', completeLabel: 'COMPLETE',
+    maxRank: 'MAX RANK', toRank: 'TO',
+    statMatches: 'MATCHES', statWins: 'WINS', statWinRate: 'WIN RATE', statElims: 'ELIMINATIONS',
+    statKillsPerMatch: 'KILLS / MATCH', statDamage: 'DAMAGE DEALT', statAccuracy: 'ACCURACY',
+    statBestPlace: 'BEST PLACEMENT', statBestElims: 'BEST ELIMS', statLongestShot: 'LONGEST SHOT',
+    masteryInitiate: 'INITIATE', masteryMarksman: 'MARKSMAN', masteryVeteran: 'VETERAN', masteryMaster: 'MASTER',
+    masteryGlow: 'GLOW TRACER', masteryApex: 'APEX TRACER',
+    victory: 'VICTORY', eliminated: 'ELIMINATED', champion: 'BATTLEGROUND CHAMPION', matchOver: 'MATCH OVER',
+    statPlacement: 'PLACEMENT', statMatchAura: 'MATCH AURA', statSurvived: 'SURVIVED', statCrits: 'CRIT HITS',
+    rankUp: 'RANK UP', newRecord: 'NEW RECORD', contractDone: 'CONTRACT COMPLETE',
+    feedElim: 'eliminated', feedSelf: 'self-eliminated', theStorm: 'THE STORM',
+    zoneClosing: 'THE ZONE IS CLOSING', cacheDeployed: 'HIGH-TIER CACHE DEPLOYED',
+    bountyActive: 'BOUNTY TARGET', bountyElim: 'BOUNTY ELIMINATED',
+    hotZoneStart: 'HOT ZONE', practiceBanked: 'PRACTICE BANKED',
+    soundOn: 'SOUND ON', soundOff: 'SOUND OFF',
+    bankShot: 'BANK SHOT', shieldShatter: 'SHIELD SHATTERED',
+    respawnedToast: 'RESPAWNED · PRESS H FOR SAFE ZONE',
+    combatArenaToast: 'COMBAT ARENA · PRESS H FOR SAFE ZONE',
+    safeZoneToast: 'SAFE ZONE · [E] PEDESTALS · [B] ARMORY · [T] COMBAT',
+    zoneLabel: 'ZONE', closingWord: 'CLOSING', finalZone: 'FINAL ZONE',
+    cacheLabel: 'CACHE', cacheLive: 'CACHE LIVE', nextZone: 'NEXT ZONE',
+    playAgain: 'PLAY AGAIN', pressRedeploy: 'PRESS ENTER TO REDEPLOY',
   },
   vi: {
     navPlay: 'CHƠI', navArmory: 'KHO ĐỒ', navCareer: 'SỰ NGHIỆP', navSettings: 'CÀI ĐẶT',
@@ -332,7 +380,7 @@ const I18N = {
     dailyContracts: 'NHIỆM VỤ NGÀY', resetMidnight: 'LÀM MỚI 00:00',
     combatControls: 'PHÍM ĐIỀU KHIỂN', alwaysSprint: 'TỰ ĐỘNG CHẠY NHANH',
     selectMode: 'CHỌN CHẾ ĐỘ', dropIn: 'XUẤT KÍCH', pressEnter: 'NHẤN ENTER ĐỂ BẮT ĐẦU',
-    tagline: 'Đấu trường 30 đặc vụ. 14 vũ khí gồm Súng Nảy Tường & Phun Băng, 5 trang bị, thùng Cryo, Trạm Nạp Giáp & Bụi Tàng Hình.',
+    tagline: 'Đấu trường 30 đặc vụ. 15 vũ khí gồm Súng Cối, Nảy Tường & Phun Băng, 5 trang bị, Vùng Nóng, Truy Nã & Trạm Nạp Giáp.',
     lifetimeAura: 'TỔNG AURA', trail: 'VỆT CHẠY',
     settingsTitle: 'CÀI ĐẶT', systemConfig: 'CẤU HÌNH HỆ THỐNG', close: 'ĐÓNG',
     graphicsHead: 'ĐỒ HỌA & HIỆU NĂNG', multiDevice: 'TỐI ƯU ĐA THIẾT BỊ',
@@ -342,16 +390,15 @@ const I18N = {
     crosshairHead: 'TÙY BIẾN TÂM NGẮM', crosshairSub: 'XEM TRƯỚC TRỰC TIẾP',
     crossStyle: 'KIỂU TÂM', crossColor: 'MÀU SẮC', crossSize: 'KÍCH THƯỚC',
     keybindsHead: 'ĐỔI PHÍM TẮT', keybindsSub: 'BẤM ĐỂ ĐỔI · ESC ĐỂ HỦY',
-    resetKeys: 'MẶC ĐỊNH', pressKey: 'NHẤN PHÍM...',
+    resetKeys: 'MẶC ĐỊNH', pressKey: 'NHẤN PHÍM...', keyReserved: 'PHÍM ĐÃ DÙNG MẶC ĐỊNH · CHỌN PHÍM KHÁC',
     kbReload: 'Nạp đạn', kbDash: 'Lướt (Dash)', kbSwap: 'Đổi súng', kbInteract: 'Nhặt / Tương tác', kbGadget: 'Ném trang bị', kbMute: 'Tắt / Bật tiếng',
     armoryEyebrow: 'KHO ĐỒ ĐẶC VỤ', armoryTitle: 'ĐẶC VỤ & KẾT LIỄU', backLobby: 'VỀ SẢNH',
     armoryIntro: '8 HÀNH TINH · 5 VỆT CHẠY · 6 HIỆU ỨNG KẾT LIỄU (MUA BẰNG AURA) · CHỈ TRANG TRÍ',
     careerEyebrow: 'HỒ SƠ CHIẾN ĐẤU', careerTitle: 'SỰ NGHIỆP', weaponMastery: 'THÔNG THẠO VŨ KHÍ (25+ ĐẠN SÁNG · 50+ ĐẠN APEX)',
     matchPaused: 'TẠM DỪNG', holdPosition: 'GIỮ VỊ TRÍ', resume: 'TIẾP TỤC',
     returnSafe: 'VỀ KHU AN TOÀN', quitLobby: 'THOÁT RA SẢNH',
-    playAgain: 'CHƠI LẠI', pressRedeploy: 'NHẤN ENTER ĐỂ CHƠI LẠI',
-    modeClassicDesc: '30 đặc vụ · Bản đồ 4400m, 14 vũ khí, 5 trang bị, thùng Cryo & Trạm Nạp Giáp',
-    modePracticeDesc: '20 đặc vụ · Bản đồ Khu An Toàn riêng, thử miễn phí 14 súng & 5 trang bị, không bo',
+    modeClassicDesc: '30 đặc vụ · Bản đồ 4400m, 15 vũ khí, 5 trang bị, Vùng Nóng, Truy Nã & Trạm Giáp',
+    modePracticeDesc: '20 đặc vụ · Bản đồ Khu An Toàn riêng, thử miễn phí 15 súng & 5 trang bị, không bo',
     perkVanguardDesc: 'Khởi đầu +30 Giáp & tối đa 90 Giáp',
     perkStrikerDesc: '-22% thời gian nạp đạn, -25% hồi Dash & +8% Chí mạng',
     perkScoutDesc: '+10% tốc độ di chuyển & +35% tầm quét Radar',
@@ -361,8 +408,48 @@ const I18N = {
     buffReady: 'SẴN SÀNG CHIẾN ĐẤU', buffSafe: 'KHU AN TOÀN · BẤT TỬ', buffStealth: 'TÀNG HÌNH · ẨN THÂN',
     buffPylon: 'TRẠM GIÁP · ĐANG NẠP', buffEmp: 'BỊ KHÓA SÚNG EMP', buffChilled: 'BỊ LÀM CHẬM BĂNG',
     buffDash: 'LƯỚT · MIỄN SÁT THƯƠNG', buffSpeed: 'TĂNG TỐC ĐỘ', buffRegen: 'ĐANG HỒI MÁU',
+    buffMortar: 'SÚNG CỐI · CẦU VỒNG', buffOrdnance: 'ĐẠN PHÁO SẴN SÀNG', buffRotaryHot: 'NÒNG QUÁ NHIỆT',
+    buffSpinning: 'ĐANG LÊN TUA', buffMinigunActive: '6 NÒNG KÍCH HOẠT', buffStreakDmg: 'CHUỖI HẠ',
     secOperators: 'ĐẶC VỤ HÀNH TINH', secTrails: 'VỆT DI CHUYỂN', secFinishers: 'HIỆU ỨNG KẾT LIỄU (MUA BẰNG AURA)',
     equipped: 'ĐANG DÙNG', equip: 'TRANG BỊ',
+    pillElims: 'HẠ GỤC', pillAlive: 'CÒN SỐNG', pillSafe: 'AN TOÀN', radarLabel: 'RA-ĐA',
+    stormWarnText: 'VÀO VÒNG AN TOÀN NGAY', streakLabel: 'CHUỖI HẠ GỤC',
+    szArmoryTitle: 'KHO SÚNG AN TOÀN', szArmorySub: 'TRANG BỊ MIỄN PHÍ · MAP RIÊNG',
+    szWeapons: 'VŨ KHÍ (15)', szFinish: 'MÀU SÚNG', szGadgets: 'TRANG BỊ CHIẾN THUẬT (5)',
+    szDeploy: 'VÀO ĐẤU TRƯỜNG', szSlot1: 'Ô 1', szSlot2: 'Ô 2',
+    btnSafeZone: 'AN TOÀN', btnArmory: 'KHO SÚNG', btnCombatTp: 'CHIẾN ĐẤU',
+    emptySlot: 'TRỐNG', factoryFinish: 'BẢN TIÊU CHUẨN',
+    swapGadgetSub: 'ĐỔI TRANG BỊ CHIẾN THUẬT', safeGadgetRack: 'GIÁ TRANG BỊ AN TOÀN',
+    pauseGraphics: 'ĐỒ HỌA', pauseAudio: 'ÂM THANH',
+    pauseHintPractice: 'Chế độ Tập · Về Khu An Toàn hoặc Thoát Sảnh',
+    pauseHintRoyale: 'Thoát sớm sẽ mất toàn bộ AURA chưa lưu của trận',
+    musicOn: 'NHẠC BẬT', musicOff: 'NHẠC TẮT', volumeWord: 'ÂM LƯỢNG', mutedPrefix: 'TẮT TIẾNG',
+    autoAdaptOn: 'TỰ TỐI ƯU BẬT', lockedPrefix: 'CỐ ĐỊNH',
+    fpsHudLabel: 'FPS HUD', adaptLabel: 'TỰ TỐI ƯU', autoDetect: 'TỰ NHẬN DIỆN', graphicsPrefix: 'ĐỒ HỌA',
+    availableAura: 'AURA HIỆN CÓ', available: 'KHẢ DỤNG',
+    elimVfx: 'HIỆU ỨNG HẠ GỤC', moveTrail: 'VỆT DI CHUYỂN', unlockedToast: 'ĐÃ MỞ KHÓA',
+    contractsMidnight: 'NHIỆM VỤ LÀM MỚI LÚC 00:00', completeLabel: 'HOÀN THÀNH',
+    maxRank: 'HẠNG TỐI ĐA', toRank: 'LÊN',
+    statMatches: 'SỐ TRẬN', statWins: 'CHIẾN THẮNG', statWinRate: 'TỈ LỆ THẮNG', statElims: 'HẠ GỤC',
+    statKillsPerMatch: 'HẠ / TRẬN', statDamage: 'SÁT THƯƠNG', statAccuracy: 'CHÍNH XÁC',
+    statBestPlace: 'HẠNG CAO NHẤT', statBestElims: 'HẠ KỶ LỤC', statLongestShot: 'PHÁT BẮN XA',
+    masteryInitiate: 'TẬP SỰ', masteryMarksman: 'XẠ THỦ', masteryVeteran: 'CỰU BINH', masteryMaster: 'BẬC THẦY',
+    masteryGlow: 'ĐẠN SÁNG', masteryApex: 'ĐẠN APEX',
+    victory: 'CHIẾN THẮNG', eliminated: 'BỊ LOẠI', champion: 'NHÀ VÔ ĐỊCH', matchOver: 'KẾT THÚC TRẬN',
+    statPlacement: 'THỨ HẠNG', statMatchAura: 'AURA TRẬN', statSurvived: 'SINH TỒN', statCrits: 'CHÍ MẠNG',
+    rankUp: 'THĂNG HẠNG', newRecord: 'KỶ LỤC MỚI', contractDone: 'XONG NHIỆM VỤ',
+    feedElim: 'hạ gục', feedSelf: 'tự loại', theStorm: 'VÒNG BO BÃO',
+    zoneClosing: 'VÒNG BO ĐANG THU HẸP', cacheDeployed: 'HÒM TIẾP TẾ ĐÃ RƠI',
+    bountyActive: 'MỤC TIÊU TRUY NÃ', bountyElim: 'HẠ ĐƯỢC TRUY NÃ',
+    hotZoneStart: 'VÙNG NÓNG', practiceBanked: 'ĐÃ LƯU TẬP LUYỆN',
+    soundOn: 'BẬT ÂM THANH', soundOff: 'TẮT ÂM THANH',
+    bankShot: 'NẢY TƯỜNG TRÚNG ĐÍCH', shieldShatter: 'VỠ KHIÊN',
+    respawnedToast: 'HỒI SINH · NHẤN H VỀ KHU AN TOÀN',
+    combatArenaToast: 'ĐẤU TRƯỜNG · NHẤN H VỀ KHU AN TOÀN',
+    safeZoneToast: 'KHU AN TOÀN · [E] BỆ SÚNG · [B] KHO ĐỒ · [T] CHIẾN ĐẤU',
+    zoneLabel: 'BO', closingWord: 'ĐANG THU', finalZone: 'BO CUỐI',
+    cacheLabel: 'TIẾP TẾ', cacheLive: 'ĐÃ CÓ HÒM', nextZone: 'BO KẾ',
+    playAgain: 'CHƠI LẠI', pressRedeploy: 'NHẤN ENTER ĐỂ CHƠI LẠI',
   },
 };
 
@@ -437,6 +524,14 @@ function applyLanguageUI() {
   if (quickLang) quickLang.textContent = userPrefs.lang.toUpperCase();
   updateDeployDeckUI();
   updateKeybindUI();
+  if (typeof updateFpsToggleUI === 'function') updateFpsToggleUI();
+  if (typeof updateGraphicsQualityUI === 'function') updateGraphicsQualityUI();
+  if (typeof updateAudioSettingsUI === 'function') updateAudioSettingsUI();
+  if (UI && UI.pauseHint && typeof isPracticeMode === 'function') {
+    UI.pauseHint.textContent = isPracticeMode() ? t('pauseHintPractice') : t('pauseHintRoyale');
+  }
+  if (typeof invalidateSafeGroundLayer === 'function') invalidateSafeGroundLayer();
+  if (typeof renderProfileUI === 'function') renderProfileUI();
   if (typeof renderArmory === 'function' && typeof isArmoryOpen === 'function' && isArmoryOpen()) renderArmory();
   if (typeof renderCareer === 'function' && typeof isCareerOpen === 'function' && isCareerOpen()) renderCareer();
 }
@@ -489,8 +584,9 @@ function updateDeployDeckUI() {
 
 function updateFpsToggleUI() {
   const on = !!userPrefs.showFps;
+  const lbl = t('fpsHudLabel');
   for (const btn of document.querySelectorAll('[data-fps-toggle]')) {
-    btn.textContent = 'FPS HUD: ' + (on ? 'ON' : 'OFF');
+    btn.textContent = lbl + ': ' + (on ? 'ON' : 'OFF');
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
   }
@@ -800,7 +896,7 @@ function updateGraphicsQualityUI() {
     button.setAttribute('aria-pressed', String(selected));
   }
   for (const btn of document.querySelectorAll('[data-adapt-toggle]')) {
-    btn.textContent = 'ADAPT: ' + (userPrefs.autoAdapt ? 'ON' : 'OFF');
+    btn.textContent = t('adaptLabel') + ': ' + (userPrefs.autoAdapt ? 'ON' : 'OFF');
     btn.classList.toggle('active', userPrefs.autoAdapt);
     btn.setAttribute('aria-pressed', String(userPrefs.autoAdapt));
   }
@@ -809,10 +905,10 @@ function updateGraphicsQualityUI() {
     const fpsPart = liveFps ? `${liveFps} FPS (${Math.round(liveFrameMs)}ms) · ` : '';
     status.textContent = adapted
       ? fpsPart + 'AUTO → ' + effLabel
-      : fpsPart + (userPrefs.autoAdapt ? 'AUTO ADAPT ON' : 'LOCKED · ' + effLabel);
+      : fpsPart + (userPrefs.autoAdapt ? t('autoAdaptOn') : t('lockedPrefix') + ' · ' + effLabel);
   }
   const perfTier = document.getElementById('menuPerfTier');
-  if (perfTier) perfTier.textContent = 'GRAPHICS · ' + effLabel;
+  if (perfTier) perfTier.textContent = t('graphicsPrefix') + ' · ' + effLabel;
   if (UI.fpsBadge && userPrefs.showFps) {
     const scalePct = Math.round(DPR * 100);
     UI.fpsBadge.textContent = (liveFps || '--') + ' FPS · ' + effLabel + ' · ' + scalePct + '%';
@@ -920,6 +1016,9 @@ let beams = [];
 let texts = [];
 let pings = [];
 let zone = null;
+let hotZone = null;
+let bountyTarget = null;
+let bountyTimer = 0;
 let safeZoneStations = [];
 let safeZoneDummies = [];
 
@@ -1124,9 +1223,9 @@ const SFX_GAP = {
   pistol: 45, smg: 46, shotgun: 70, revolver: 60, rifle: 55,
   pulse: 42, dmr: 55, lmg: 48, sniper: 80, railgun: 95,
   minigun: 42, minigunSpin: 140, bazooka: 120,
-  ricochet: 58, bounceShot: 42, cryo: 46, thermite: 140,
+  ricochet: 58, bounceShot: 42, cryo: 46, mortar: 110, thermite: 140,
   shield: 140, shieldHit: 48, shieldBreak: 150, pylon: 240,
-  hit: 36, crit: 52, hurt: 140, kill: 110, streak: 200, aura: 120,
+  hit: 36, crit: 52, hurt: 140, kill: 110, streak: 200, aura: 120, bounty: 200,
   ui: 40, armor: 120, explosion: 85, emp: 120, smoke: 120,
   bounce: 65, boost: 180, crateBreak: 70, swap: 75, throw: 90,
 };
@@ -1181,7 +1280,7 @@ function saveAudioSettings() {
 function updateAudioSettingsUI() {
   const musicOn = audioSettings.music && !audioMuted;
   for (const button of document.querySelectorAll('[data-audio-toggle]')) {
-    button.textContent = musicOn ? 'MUSIC ON' : 'MUSIC OFF';
+    button.textContent = musicOn ? t('musicOn') : t('musicOff');
     button.classList.toggle('off', !musicOn);
     button.setAttribute('aria-pressed', String(musicOn));
   }
@@ -1189,8 +1288,8 @@ function updateAudioSettingsUI() {
     slider.value = String(audioSettings.volume);
   }
   for (const status of document.querySelectorAll('[data-audio-status]')) {
-    status.textContent = (audioMuted ? 'MUTED · ' : musicOn ? 'MUSIC ON · ' : 'MUSIC OFF · ') +
-      audioSettings.volume + '% VOLUME';
+    status.textContent = (audioMuted ? t('mutedPrefix') + ' · ' : musicOn ? t('musicOn') + ' · ' : t('musicOff') + ' · ') +
+      audioSettings.volume + '% ' + t('volumeWord');
   }
 }
 
@@ -1618,6 +1717,15 @@ function sfx(name, x, y, param = 0) {
       noiseBurst(0.055, 0.18 * v, 5200 * jit, 0, null, pan, { filterType: 'bandpass', q: 1.2, endCutoff: 2400 });
       tone(1320 * jit, 0.045, 'sine', 0.055 * v, -380, 0, null, pan);
       break;
+    case 'mortar':
+      tone(145 * jit, 0.22, 'triangle', 0.28 * v, -92, 0, null, pan, { reverb: 0.3 });
+      noiseBurst(0.14, 0.34 * v, 1100, 0, null, pan, { endCutoff: 320, reverb: 0.3 });
+      tone(420 * jit, 0.18, 'sine', 0.055 * v, 260, 0.02, null, pan);
+      break;
+    case 'bounty':
+      [294, 370, 440].forEach((f, i) =>
+        tone(f, 0.22, i === 2 ? 'sawtooth' : 'triangle', 0.09, 0, i * 0.075, null, (i - 1) * 0.18, { cutoff: 2600, reverb: 0.34 }));
+      break;
     case 'thermite':
       noiseBurst(0.55, 0.34 * v, 2200, 0, null, pan, { endCutoff: 650, attack: 0.03, reverb: 0.35 });
       tone(165, 0.28, 'sawtooth', 0.16 * v, -90, 0, null, pan, { cutoff: 760 });
@@ -1888,6 +1996,10 @@ window.addEventListener('wheel', (e) => {
 window.addEventListener('blur', () => {
   mouse.down = false;
   for (const k in keys) keys[k] = false;
+  if (rebindingAction) {
+    rebindingAction = null;
+    updateKeybindUI();
+  }
 });
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1902,10 +2014,15 @@ window.addEventListener('keydown', (e) => {
       sfx('ui');
       return;
     }
-    // Disallow binding Escape, Enter, WASD or Arrow movement keys directly
-    if (e.code === 'Enter' || e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' ||
-        e.code.startsWith('Arrow')) {
+    // Disallow binding reserved navigation, weapon slots, Practice shortcuts & WASD/Arrows
+    const reservedKeys = new Set([
+      'Enter', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
+      'Digit1', 'Digit2', 'KeyH', 'KeyT', 'KeyB',
+      'MetaLeft', 'MetaRight', 'ContextMenu',
+    ]);
+    if (reservedKeys.has(e.code) || e.code.startsWith('Arrow')) {
       sfx('empty');
+      if (typeof showToast === 'function') showToast(t('keyReserved'), 1200, 'warn');
       return;
     }
     const prevCode = getKeybind(rebindingAction);
@@ -2422,6 +2539,7 @@ const FLOOR_WEAPON_POOL = [
   'lmg', 'lmg', 'lmg', 'lmg', 'lmg', 'lmg',
   'ricochet', 'ricochet', 'ricochet', 'ricochet', 'ricochet',
   'cryo', 'cryo', 'cryo', 'cryo', 'cryo',
+  'mortar', 'mortar', 'mortar', 'mortar',
   'sniper', 'sniper', 'sniper', 'sniper', 'sniper',
   'railgun', 'minigun', 'bazooka', 'bazooka',
 ];
@@ -2447,6 +2565,7 @@ function generatePickups() {
       const x = rand(140, WORLD - 140);
       const y = rand(140, WORLD - 140);
       if (pointInObstacle(x, y, 36)) continue;
+      if (shieldPylons.some((p) => distance(x, y, p.x, p.y) < 40)) continue;
       if (list.some((p) => distance(x, y, p.x, p.y) < 58)) continue;
       list.push({ ...def, x, y, phase: rand(0, TAU), dropLock: 0 });
       break;
@@ -2463,6 +2582,7 @@ function generatePickups() {
         const x = clamp(spot.x + rand(-220, 220), 150, WORLD - 150);
         const y = clamp(spot.y + rand(-220, 220), 150, WORLD - 150);
         if (pointInObstacle(x, y, 38)) continue;
+        if (shieldPylons.some((p) => distance(x, y, p.x, p.y) < 40)) continue;
         if (player && !player.inSafeZone && distance(x, y, player.x, player.y) < 280) continue;
         if (list.some((p) => distance(x, y, p.x, p.y) < 68)) continue;
         list.push({
@@ -2481,17 +2601,17 @@ function generateSafeZoneLayout() {
   safeZoneDummies = [];
   if (!isPracticeMode()) return;
 
-  // Dedicated 1400x820 Safe Zone Map: Armory Bay (14 weapons, 2x7) + 5 Gadgets + Skin Forge + Firing Range
+  // Dedicated 1400x820 Safe Zone Map: Armory Bay (15 weapons: 8 + 7) + 5 Gadgets + Skin Forge + Firing Range
   const keysList = Object.keys(WEAPONS);
   for (let i = 0; i < keysList.length; i++) {
-    const col = i % 7;
-    const row = Math.floor(i / 7);
+    const row = i < 8 ? 0 : 1;
+    const col = row === 0 ? i : (i - 8);
     safeZoneStations.push({
       kind: 'weapon',
       weapon: keysList[i],
-      x: 122 + col * 112,
+      x: (row === 0 ? 114 : 163) + col * 98,
       y: 196 + row * 114,
-      r: 21,
+      r: 20,
     });
   }
   const gadgetIds = ['frag', 'emp', 'smoke', 'thermite', 'shield'];
@@ -2535,7 +2655,9 @@ function spawnPosition(pad = 150) {
   for (let i = 0; i < 100; i++) {
     const x = rand(pad, WORLD - pad);
     const y = rand(pad, WORLD - pad);
-    if (!pointInObstacle(x, y, 34)) return { x, y };
+    if (!pointInObstacle(x, y, 34) && !shieldPylons.some((p) => distance(x, y, p.x, p.y) < 40)) {
+      return { x, y };
+    }
   }
   return { x: WORLD * 0.52, y: WORLD * 0.50 };
 }
@@ -2599,6 +2721,9 @@ function setupBackdrop() {
   texts = [];
   pings = [];
   zone = createZone();
+  hotZone = null;
+  bountyTarget = null;
+  bountyTimer = 0;
   cam.x = WORLD / 2;
   cam.y = WORLD / 2;
 }

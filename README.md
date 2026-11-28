@@ -31,7 +31,7 @@ Open `index.html` in any modern desktop or mobile browser.
   - **Frag Grenade**: Bounces off cover with a pulsing blast-radius indicator, deals heavy AoE damage, shatters crates, and triggers barrel chain reactions.
   - **EMP Pulse**: Strips enemy armor, deals shock damage, slows targets, and jams enemy weapons.
   - **Smoke Canister**: Deploys a billowing tactical smoke cloud that breaks enemy bot line-of-sight.
-- **12 Distinct Weapons**: Pistol, SMG, Shotgun, Revolver, Rifle, **Pulse AR** (3-round burst plasma rifle), DMR, LMG, Sniper, **Railgun** (piercing electromagnetic beam), **6-Barrel Minigun** (rotary spin-up suppression cannon), and **Bazooka** (accelerating high-explosive rocket launcher).
+- **15 Distinct Weapons**: Pistol, SMG, Shotgun, Revolver, Rifle, **Pulse AR** (3-round burst plasma rifle), DMR, LMG, **Ricochet** (wall/dome bouncing energy disc), **Cryo Beam** (chilling frost projector), **Mortar** (parabolic over-cover explosive shell launcher), Sniper, **Railgun** (piercing electromagnetic beam), **6-Barrel Minigun** (rotary spin-up suppression cannon), and **Bazooka** (accelerating high-explosive rocket launcher).
 - **Interactive Arena Environment**:
   - **Destructible Crates**: Wooden supply crates crack under gunfire, shatter into splinters, and can drop bonus medkits, armor, gadgets, or skinned weapons.
   - **Explosive Fuel Barrels**: Shoot barrels to detonate fiery chain reactions across compounds.
@@ -60,6 +60,19 @@ Engineered to stay smooth on weak laptops/phones while scaling up for high-end P
   - Delayed damage-drain HP bar and off-screen supply/grenade edge indicators.
 
 ## Releases
+
+### v0.1.6
+- **15th Weapon — Plasma Mortar (`MT`, Tier 4)**:
+  - Fires parabolic explosive plasma shells cleanly over cover directly toward your cursor/target (`74` splash damage, `124px` radius, `1.65×` crate damage), complete with pulsing landing reticle, arcing shell trail, and over-cover bot AI.
+- **Royale Hot Zones & High-Value Bounties**:
+  - Each Royale match spotlights a high-loot **Hot Zone** district with bonus weapons/gadgets and `+50% AURA` per elimination inside the golden ring.
+  - Mid-game **Bounty Targets** mark top-performing bots on the field & radar (`★`) for `+1,500 AURA` + `+40 Armor` rewards.
+- **Deep Bug Hardening & Counterplay**:
+  - Rebuilt **Shield Dome & Ricochet** physics using ordered ray-segment distance tests (`segCircleShellT`) so cover in front of domes blocks first and bounced discs never trap on dome shells; **EMP blasts** now overload & shatter enemy Shield Domes.
+  - Fixed stealth rendering alpha leakage & minimap stealth cloaking, Safe Zone bullet/grenade AI leaks, infinite gadget charge dupe exploit, Shield Pylon physical collision, weapon-swap bloom reset, non-minigun bloom tick reset, and lingering death vignette overlays.
+  - Added **Pause → Settings** access (press `Esc` to return cleanly to Pause), reserved-key protection on custom keybinds, Practice AURA/Mastery banking on exit, and full **EN / VI** UI localization across HUD, Safe Zone map, Armory, Career, and End screen.
+- **Weak & High-End Device Performance**:
+  - Baked offscreen **Safe Zone facility cache** (`safeGroundLayer`) and **intact crate sprite cache** (`crateSpriteCache`), eliminated per-frame `.slice()` allocations in Storm & Thermite loops, and bypassed additive `lighter` compositing on `POTATO`/`LOW` tiers.
 
 ### v0.1.5
 - **2 New Tactical Weapons (14 Total) & SMG Accuracy Tuning**:

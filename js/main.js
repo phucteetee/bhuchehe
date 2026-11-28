@@ -68,11 +68,17 @@ function startMatch() {
   shieldPylons = generateShieldPylons();
   stealthZones = generateStealthZones();
   decor = generateDecor();
+  initHotZone();
   generateSafeZoneLayout();
   player = createPlayer();
   bots = createBots(player.x, player.y);
   pickups = generatePickups();
-  if (!mode.practice) addStarterLoot();
+  if (!mode.practice) {
+    addStarterLoot();
+    spawnHotZoneLoot();
+  }
+  bountyTarget = null;
+  bountyTimer = 38;
 
   for (const b of bullets) releaseBullet(b);
   bullets = [];
@@ -139,9 +145,7 @@ function startMatch() {
   if (UI.supplyPill) UI.supplyPill.classList.toggle('hidden', !!mode.practice);
   if (UI.pauseSafeBtn) UI.pauseSafeBtn.classList.toggle('hidden', !mode.practice || (player && player.inSafeZone));
   if (UI.pauseHint) {
-    UI.pauseHint.textContent = mode.practice
-      ? 'Practice Mode · Return to Safe Zone or Exit to Lobby'
-      : 'Quitting forfeits unbanked AURA';
+    UI.pauseHint.textContent = mode.practice ? t('pauseHintPractice') : t('pauseHintRoyale');
   }
   UI.stormWarn.classList.remove('show');
   if (UI.streakBanner) UI.streakBanner.classList.remove('show');
@@ -157,7 +161,7 @@ function startMatch() {
     game.state = 'playing';
     game.countdown = 0;
     if (typeof syncSafeZonePanelUI === 'function') syncSafeZonePanelUI();
-    showToast('SAFE ZONE · [E] PEDESTALS · [B] ARMORY · [T] COMBAT', 2400, 'gold');
+    showToast(t('safeZoneToast'), 2400, 'gold');
   } else {
     UI.countdown.classList.remove('hidden');
     UI.countdown.querySelector('span').textContent = '3';
@@ -172,6 +176,9 @@ function beginPlay() {
   if (player && player.alive && typeof spawnParticle === 'function') {
     spawnParticle('wave', player.x, player.y, 0, 0, 0.75, 0.75, 120, player.auraColor, 0);
     spawnParticle('shock', player.x, player.y, 0, 0, 0.5, 0.5, 90, player.auraColor, 0);
+  }
+  if (!isPracticeMode() && hotZone && typeof showToast === 'function') {
+    showToast(t('hotZoneStart') + ' · ' + hotZone.name + ' (+50% AURA)', 2100, 'gold');
   }
   const span = UI.countdown.querySelector('span');
   span.textContent = 'FIGHT';
@@ -195,6 +202,10 @@ function showEnd(win) {
   if (UI.streakBanner) UI.streakBanner.classList.remove('show');
   if (UI.pickupPrompt) UI.pickupPrompt.classList.add('hidden');
   if (UI.interactTouch) UI.interactTouch.classList.add('hidden');
+  UI.stormWarn.classList.remove('show');
+  UI.vignette.style.opacity = '0';
+  UI.vignette.classList.remove('low');
+  UI.stormVignette.style.opacity = '0';
   document.body.classList.remove('playing');
   UI.countdown.classList.add('hidden');
   UI.pause.classList.add('hidden');
@@ -243,40 +254,51 @@ function showEnd(win) {
     ? Math.round(longest).toLocaleString('en-US') + 'm' : '—';
   if (UI.endLifetime) UI.endLifetime.textContent = lifetime.toLocaleString('en-US');
   if (UI.endRank && rank) {
+    const toWord = t('toRank');
     UI.endRank.textContent = rank.next
-      ? rank.name + ' · ' + Math.round(rank.progress * 100) + '% TO ' + rank.next.name
-      : rank.name + ' · MAX RANK';
+      ? rank.name + ' · ' + Math.round(rank.progress * 100) + '% ' + toWord + ' ' + rank.next.name
+      : rank.name + ' · ' + t('maxRank');
     UI.endRank.style.color = rank.color;
   }
   const promotion = (typeof game !== 'undefined' && game.rankUpNotice) || records.rankUp || null;
   if (UI.endPromo) {
-    UI.endPromo.textContent = promotion ? 'RANK UP · ' + promotion.name : '';
+    UI.endPromo.textContent = promotion ? t('rankUp') + ' · ' + promotion.name : '';
     UI.endPromo.style.display = promotion ? 'block' : 'none';
     if (promotion) UI.endPromo.style.color = promotion.color;
   }
   if (UI.endRecord) {
     const marks = [];
-    if (records.newBestKills) marks.push('BEST ' + kills + ' ELIMS');
-    if (records.newBestPlacement) marks.push('BEST PLACEMENT #' + place);
-    if (records.newBestLongshot) marks.push('LONGEST ' + Math.round(longest) + 'm');
-    UI.endRecord.textContent = marks.length ? 'NEW RECORD · ' + marks.join(' · ') : '';
+    if (records.newBestKills) marks.push(t('statBestElims') + ' ' + kills);
+    if (records.newBestPlacement) marks.push(t('statBestPlace') + ' #' + place);
+    if (records.newBestLongshot) marks.push(t('statLongestShot') + ' ' + Math.round(longest) + 'm');
+    UI.endRecord.textContent = marks.length ? t('newRecord') + ' · ' + marks.join(' · ') : '';
     if (marks.length) sfx('record');
   }
   if (UI.endContracts) {
     UI.endContracts.textContent = completedContracts.length
-      ? 'CONTRACT COMPLETE · ' + completedContracts
-        .map((c) => c.name + ' +' + c.reward + ' AURA').join(' · ')
+      ? t('contractDone') + ' · ' + completedContracts
+        .map((c) => (typeof getContractDisplayName === 'function' ? getContractDisplayName(c) : c.name) + ' +' + c.reward + ' AURA').join(' · ')
       : '';
   }
-  UI.endTitle.textContent = win ? 'VICTORY' : 'ELIMINATED';
+  UI.endTitle.textContent = win ? t('victory') : t('eliminated');
   UI.endTitle.classList.toggle('win', win);
-  UI.endEyebrow.textContent = win ? 'BATTLEGROUND CHAMPION' : 'MATCH OVER';
+  UI.endEyebrow.textContent = win ? t('champion') : t('matchOver');
   if (toastTimer) clearTimeout(toastTimer);
   UI.toast.className = '';
   UI.end.classList.remove('hidden');
 }
 
 function quitToMenu() {
+  if (isPracticeMode() && player && !game.rewardsBanked &&
+      ((player.aura || 0) > 0 || Object.keys(player.weaponKills || {}).length > 0)) {
+    game.rewardsBanked = true;
+    if (typeof bankPracticeProgress === 'function') {
+      const res = bankPracticeProgress(player.aura || 0, player.weaponKills);
+      if (res && res.bankedAura > 0 && typeof showToast === 'function') {
+        showToast(t('practiceBanked') + ' · +' + res.bankedAura.toLocaleString('en-US') + ' AURA', 1800, 'gold');
+      }
+    }
+  }
   game.state = 'menu';
   game.pausedFrom = null;
   clearCountdownHide();
@@ -284,6 +306,9 @@ function quitToMenu() {
   game.matchTime = 0;
   game.nearPickup = null;
   game.nearStation = null;
+  hotZone = null;
+  bountyTarget = null;
+  bountyTimer = 0;
   resetInput();
   setMusicMood('menu');
   if (typeof updateAudioMix === 'function') updateAudioMix();
@@ -372,7 +397,7 @@ function toggleMute() {
   applyAudioSettings();
   updateAudioSettingsUI();
   if (!audioMuted) ensureAudio();
-  showToast(audioMuted ? 'SOUND OFF' : 'SOUND ON', 900);
+  showToast(audioMuted ? t('soundOff') : t('soundOn'), 900);
 }
 
 /* ---------------------------------------------------------
@@ -383,7 +408,7 @@ function checkWin() {
   if (game.pendingEnd || !player || !player.alive) return;
   if (bots.every((b) => !b.alive)) {
     game.pendingEnd = { t: 1.0, win: true };
-    showToast('VICTORY', 2600, 'gold');
+    showToast(t('victory'), 2600, 'gold');
     sfx('win');
   }
 }
@@ -408,6 +433,7 @@ function updateMatch(dt) {
   if (!isPracticeMode()) {
     updateZone(sdt);
     updateSupplyDrop(sdt);
+    updateBounty(sdt);
   }
   updateFx(sdt);
   updateCamera(dt);
@@ -586,6 +612,8 @@ document.addEventListener('mouseleave', () => { mouse.down = false; });
 document.getElementById('playBtn').addEventListener('click', () => { sfx('ui'); startMatch(); });
 document.getElementById('againBtn').addEventListener('click', () => { sfx('ui'); startMatch(); });
 document.getElementById('resumeBtn').addEventListener('click', () => { sfx('ui'); togglePause(); });
+const pauseSettingsBtn = document.getElementById('pauseSettingsBtn');
+if (pauseSettingsBtn) pauseSettingsBtn.addEventListener('click', () => { if (typeof openSettings === 'function') openSettings(); });
 document.getElementById('quitBtn').addEventListener('click', () => { sfx('ui'); quitToMenu(); });
 const endMenuBtn = document.getElementById('endMenuBtn');
 if (endMenuBtn) endMenuBtn.addEventListener('click', () => { sfx('ui'); quitToMenu(); });

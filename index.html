@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-<title>BATTLEGROUND — Tactical Royale v0.1.5</title>
-<link rel="stylesheet" href="style.css?v=15" />
+<title>BATTLEGROUND — Tactical Royale v0.1.6</title>
+<link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -13,9 +13,9 @@
 <div id="ui">
   <div id="topLeftDock">
     <div id="topbar">
-      <div class="pill elims" id="elimsPill"><b id="killCount">0</b><span>ELIMS</span></div>
-      <div class="pill safe hidden" id="safePill"><span class="safeDot"></span><span>SAFE ZONE</span></div>
-      <div class="pill" id="alivePill"><span class="dot"></span><b id="aliveCount">30</b><span>ALIVE</span></div>
+      <div class="pill elims" id="elimsPill"><b id="killCount">0</b><span data-i18n="pillElims">ELIMS</span></div>
+      <div class="pill safe hidden" id="safePill"><span class="safeDot"></span><span data-i18n="pillSafe">SAFE ZONE</span></div>
+      <div class="pill" id="alivePill"><span class="dot"></span><b id="aliveCount">30</b><span data-i18n="pillAlive">ALIVE</span></div>
       <div class="pill aura" id="auraPill"><span class="auraStar">✦</span><b id="auraCount">0</b><span>AURA</span></div>
     </div>
 
@@ -25,7 +25,7 @@
       <div id="practiceBar" class="hidden" aria-label="Return to Safe Zone">
         <button id="returnSafeBtn" type="button" class="safeActionBtn" title="Return to Safe Zone Map (H)">
           <span class="safeDot" aria-hidden="true"></span>
-          <span>SAFE ZONE</span>
+          <span data-i18n="btnSafeZone">SAFE ZONE</span>
           <kbd>H</kbd>
         </button>
       </div>
@@ -33,11 +33,11 @@
       <div id="safeZoneControls" class="hidden" aria-label="Safe Zone quick controls">
         <button id="toggleArmoryBtn" type="button" class="safeActionBtn" title="Open or close Quick Armory (B)">
           <span class="safeDot" aria-hidden="true"></span>
-          <span>ARMORY</span>
+          <span data-i18n="btnArmory">ARMORY</span>
           <kbd>B</kbd>
         </button>
         <button id="topDeployBtn" type="button" class="safeActionBtn deploy" title="Teleport to Combat Arena (T)">
-          <span>COMBAT TP</span>
+          <span data-i18n="btnCombatTp">COMBAT TP</span>
           <kbd>T</kbd>
         </button>
       </div>
@@ -47,23 +47,23 @@
   <aside id="safeZonePanel" class="hidden" aria-label="Safe Zone Weapon Armory">
     <div class="szHead">
       <div>
-        <span>SAFE ZONE ARMORY</span>
-        <small>FREE LOADOUT · SEPARATE MAP</small>
+        <span data-i18n="szArmoryTitle">SAFE ZONE ARMORY</span>
+        <small data-i18n="szArmorySub">FREE LOADOUT · SEPARATE MAP</small>
       </div>
       <button id="closeSafeZoneBtn" type="button" class="szCloseBtn" title="Close Armory (B / Esc)" aria-label="Close Armory">&times;</button>
     </div>
     <div class="szSlotRow" role="group" aria-label="Target weapon slot">
-      <button type="button" class="szSlotBtn active" data-sz-slot="0">SLOT 1</button>
-      <button type="button" class="szSlotBtn" data-sz-slot="1">SLOT 2</button>
+      <button type="button" class="szSlotBtn active" data-sz-slot="0" data-i18n="szSlot1">SLOT 1</button>
+      <button type="button" class="szSlotBtn" data-sz-slot="1" data-i18n="szSlot2">SLOT 2</button>
     </div>
-    <div class="szSectionLabel">WEAPONS (14)</div>
+    <div class="szSectionLabel" data-i18n="szWeapons">WEAPONS (15)</div>
     <div id="safeZoneWeapons" class="szWeaponGrid"></div>
-    <div class="szSectionLabel">WEAPON FINISH</div>
+    <div class="szSectionLabel" data-i18n="szFinish">WEAPON FINISH</div>
     <div id="safeZoneSkins" class="szChipRow"></div>
-    <div class="szSectionLabel">TACTICAL GADGET (5)</div>
+    <div class="szSectionLabel" data-i18n="szGadgets">TACTICAL GADGET (5)</div>
     <div id="safeZoneGadgets" class="szChipRow"></div>
     <button id="deployArenaBtn" type="button" class="szDeployBtn">
-      <span>TELEPORT TO COMBAT</span>
+      <span data-i18n="szDeploy">TELEPORT TO COMBAT</span>
       <kbd>T</kbd>
     </button>
   </aside>
@@ -78,14 +78,14 @@
       <div id="minimapWrap">
         <div class="hudCorners" aria-hidden="true"></div>
         <canvas id="minimap" width="180" height="180"></canvas>
-        <div id="minimapLabel">RADAR</div>
+        <div id="minimapLabel" data-i18n="radarLabel">RADAR</div>
       </div>
     </div>
 
     <div id="feed"></div>
   </div>
 
-  <div id="stormWarn"><span>!</span><i id="warnArrow" aria-hidden="true"></i> <em>GET INSIDE THE ZONE</em> <b id="warnDist">0m</b></div>
+  <div id="stormWarn"><span>!</span><i id="warnArrow" aria-hidden="true"></i> <em data-i18n="stormWarnText">GET INSIDE THE ZONE</em> <b id="warnDist">0m</b></div>
 
   <div id="pickupPrompt" class="hidden" aria-live="polite">
     <kbd id="pickupKey">E</kbd>
@@ -138,7 +138,7 @@
     <div id="dashHint" class="ready"><span id="dashLabel">SPACE · DASH READY</span></div>
   </div>
 
-  <div id="streakBanner"><b id="streakCount">2</b><span>ELIMINATION STREAK</span></div>
+  <div id="streakBanner"><b id="streakCount">2</b><span data-i18n="streakLabel">ELIMINATION STREAK</span></div>
   <div id="vignette"></div>
   <div id="stormVignette"></div>
 </div>
@@ -174,7 +174,7 @@
       <div class="brandMark" aria-hidden="true"><span></span></div>
       <div class="brandTitles">
         <div class="brandLogo">BATTLE<span>GROUND</span></div>
-        <div class="brandVer">RELEASE 0.1.5 · TACTICAL ROYALE</div>
+        <div class="brandVer">RELEASE 0.1.6 · TACTICAL ROYALE</div>
       </div>
     </div>
 
@@ -257,9 +257,9 @@
 
     <!-- Center Stage: Hero Title Crest over Live Animated Arena -->
     <section class="lobbyCenter" aria-hidden="false">
-      <div class="seasonTag"><i class="liveDot"></i> SEASON 01 · RELEASE 0.1.5</div>
+      <div class="seasonTag"><i class="liveDot"></i> SEASON 01 · RELEASE 0.1.6</div>
       <h1>BATTLE<span>GROUND</span></h1>
-      <p class="tagline" data-i18n="tagline">30-operator expanded arena. 14 weapons including Ricochet &amp; Cryo Beam, 5 gadgets, Cryo barrels, Shield Pylons &amp; Stealth Brushes.</p>
+      <p class="tagline" data-i18n="tagline">30-operator expanded arena. 15 weapons including Mortar, Ricochet &amp; Cryo Beam, 5 gadgets, Hot Zones, Bounties &amp; Shield Pylons.</p>
       <div class="rankProgressBox">
         <div class="profileLine">
           <b id="lifetimeAura">0</b>
@@ -419,7 +419,7 @@
           <div class="qualityMetaRow">
             <small data-quality-status>FPS — · AUTO ADAPT ON</small>
             <div class="qualityMiniBtns">
-              <button type="button" class="miniChip" data-quality-auto>AUTO DETECT</button>
+              <button type="button" class="miniChip" data-quality-auto data-i18n="autoDetect">AUTO DETECT</button>
               <button type="button" class="miniChip active" data-adapt-toggle aria-pressed="true">ADAPT: ON</button>
               <button type="button" class="miniChip" data-fps-toggle aria-pressed="false">FPS HUD: OFF</button>
             </div>
@@ -452,7 +452,7 @@
         <h2 data-i18n="armoryTitle">ROSTER &amp; FINISHERS</h2>
       </div>
       <div class="panelTopRight">
-        <div class="armoryTop"><span>AVAILABLE AURA</span><b id="armoryAura">0</b></div>
+        <div class="armoryTop"><span data-i18n="availableAura">AVAILABLE AURA</span><b id="armoryAura">0</b></div>
         <button id="armoryBackBtn" class="ghostBtn" data-i18n="backLobby">BACK TO LOBBY</button>
       </div>
     </div>
@@ -474,10 +474,10 @@
     <div class="profileStrip careerStrip">
       <div class="rankBadge" id="careerRankBadge">ROOKIE</div>
       <div class="profileMeter">
-        <div class="profileLine"><b id="careerLifetime">0</b><span>LIFETIME AURA</span><i id="careerRankNext">10,000 TO BRONZE</i></div>
+        <div class="profileLine"><b id="careerLifetime">0</b><span data-i18n="lifetimeAura">LIFETIME AURA</span><i id="careerRankNext">10,000 TO BRONZE</i></div>
         <div class="rankBar"><div id="careerRankFill"></div></div>
       </div>
-      <div class="careerBank"><span>AVAILABLE</span><b id="careerBank">0</b></div>
+      <div class="careerBank"><span data-i18n="available">AVAILABLE</span><b id="careerBank">0</b></div>
     </div>
     <div id="careerStats" class="careerStats"></div>
     <div class="careerMastery">
@@ -492,7 +492,7 @@
   <div class="panel pausePanel">
     <div class="menuTopTools">
       <button type="button" class="miniChip" data-fps-toggle aria-pressed="false">FPS HUD: OFF</button>
-      <span class="verTag">v0.1.5</span>
+      <span class="verTag">v0.1.6</span>
     </div>
     <div class="eyebrow" data-i18n="matchPaused">MATCH PAUSED</div>
     <h2 data-i18n="holdPosition">HOLD POSITION</h2>
@@ -502,7 +502,7 @@
       <div class="ctrl"><kbd id="pauseKeyLoot">E / R</kbd><span data-i18n="ctrlSwap">Loot / Reload</span></div>
     </div>
     <div class="qualityControl compactQuality" aria-label="Graphics quality">
-      <span>GRAPHICS</span>
+      <span data-i18n="pauseGraphics">GRAPHICS</span>
       <div class="qualityOptions">
         <button type="button" data-quality="verylow" aria-pressed="false">POTATO</button>
         <button type="button" data-quality="low" aria-pressed="false">LOW</button>
@@ -518,7 +518,7 @@
       </div>
     </div>
     <div class="audioControl compactAudio" aria-label="Audio settings">
-      <span>AUDIO</span>
+      <span data-i18n="pauseAudio">AUDIO</span>
       <button type="button" data-audio-toggle aria-pressed="true">MUSIC ON</button>
       <label class="volumeWrap" aria-label="Master volume">
         <input type="range" min="0" max="100" value="70" data-audio-volume />
@@ -527,6 +527,7 @@
     </div>
     <div class="btnRow">
       <button id="resumeBtn" class="bigBtn"><em data-i18n="resume">RESUME</em> <span>&rarr;</span></button>
+      <button id="pauseSettingsBtn" class="ghostBtn" data-i18n="navSettings">SETTINGS</button>
       <button id="pauseSafeBtn" class="ghostBtn hidden" data-i18n="returnSafe">RETURN TO SAFE ZONE</button>
       <button id="quitBtn" class="ghostBtn" data-i18n="quitLobby">QUIT TO LOBBY</button>
     </div>
@@ -540,15 +541,15 @@
     <div class="eyebrow" id="endEyebrow">MATCH OVER</div>
     <h2 id="endTitle">ELIMINATED</h2>
     <div class="endStats">
-      <div><span>PLACEMENT</span><b id="endPlace">#5</b></div>
-      <div><span>ELIMINATIONS</span><b id="endKills">0</b></div>
-      <div><span>MATCH AURA</span><b id="endAura">0</b></div>
-      <div><span>SURVIVED</span><b id="endTime">0:00</b></div>
-      <div><span>DAMAGE</span><b id="endDamage">0</b></div>
-      <div><span>ACCURACY</span><b id="endAccuracy">0%</b></div>
-      <div><span>CRIT HITS</span><b id="endCrits">0</b></div>
-      <div><span>LONGEST SHOT</span><b id="endLongshot">—</b></div>
-      <div><span>LIFETIME AURA</span><b id="endLifetime">0</b></div>
+      <div><span data-i18n="statPlacement">PLACEMENT</span><b id="endPlace">#5</b></div>
+      <div><span data-i18n="statElims">ELIMINATIONS</span><b id="endKills">0</b></div>
+      <div><span data-i18n="statMatchAura">MATCH AURA</span><b id="endAura">0</b></div>
+      <div><span data-i18n="statSurvived">SURVIVED</span><b id="endTime">0:00</b></div>
+      <div><span data-i18n="statDamage">DAMAGE</span><b id="endDamage">0</b></div>
+      <div><span data-i18n="statAccuracy">ACCURACY</span><b id="endAccuracy">0%</b></div>
+      <div><span data-i18n="statCrits">CRIT HITS</span><b id="endCrits">0</b></div>
+      <div><span data-i18n="statLongestShot">LONGEST SHOT</span><b id="endLongshot">—</b></div>
+      <div><span data-i18n="lifetimeAura">LIFETIME AURA</span><b id="endLifetime">0</b></div>
     </div>
     <div id="endRank" class="rankLine">ROOKIE</div>
     <div id="endPromo" class="promoLine"></div>
@@ -562,10 +563,10 @@
   </div>
 </div>
 
-<script src="js/core.js?v=16"></script>
-<script src="js/profile.js?v=15"></script>
-<script src="js/combat.js?v=15"></script>
-<script src="js/render.js?v=15"></script>
-<script src="js/main.js?v=15"></script>
+<script src="js/core.js?v=17"></script>
+<script src="js/profile.js?v=17"></script>
+<script src="js/combat.js?v=17"></script>
+<script src="js/render.js?v=17"></script>
+<script src="js/main.js?v=17"></script>
 </body>
 </html>

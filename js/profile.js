@@ -22,103 +22,135 @@ const OPERATOR_PRESETS = {
     name: 'KAI', cost: 0, color: '#4b91a8', light: '#c9f9ff', auraColor: '#5ee7ff',
     skin: '#eac0a6', hair: '#15202b', eyes: '#75edff', hairStyle: 'spike', eyeStyle: 'focused', signature: 'comms', planet: 'MERCURY', planetType: 'rocky',
     desc: 'Mercury duelist · ion aura',
+    descVi: 'Đấu sĩ Sao Thủy · hào quang ion',
   },
   crimson: {
     name: 'AKARI', cost: 4000, color: '#c84943', light: '#ffc2c9', auraColor: '#ff5a6b',
     skin: '#f0c3aa', hair: '#57202b', eyes: '#ff8291', hairStyle: 'pony', eyeStyle: 'sharp', signature: 'ribbon', planet: 'MARS', planetType: 'rocky',
     desc: 'Mars blade runner · crimson aura',
+    descVi: 'Sát thủ Sao Hỏa · hào quang đỏ',
   },
   emerald: {
     name: 'MIDORI', cost: 8000, color: '#19c98a', light: '#c6ffe9', auraColor: '#58e6a7',
     skin: '#e9c2a8', hair: '#123d35', eyes: '#80ffd0', hairStyle: 'twin', eyeStyle: 'bright', signature: 'leaf', planet: 'EARTH', planetType: 'terrestrial',
     desc: 'Earth recon ace · jade aura',
+    descVi: 'Trinh sát Trái Đất · hào quang ngọc',
   },
   aurum: {
     name: 'REI', cost: 15000, color: '#d9a64a', light: '#fff0b8', auraColor: '#ffd166',
     skin: '#f2c9a7', hair: '#69451d', eyes: '#ffe69a', hairStyle: 'swept', eyeStyle: 'calm', signature: 'suncrest', planet: 'VENUS', planetType: 'rocky',
     desc: 'Venus solar striker · gold aura',
+    descVi: 'Xạ thủ Sao Kim · hào quang vàng',
   },
   violet: {
     name: 'YUME', cost: 18000, color: '#5867ba', light: '#e0d0ff', auraColor: '#b48bff',
     skin: '#eac3b5', hair: '#38234f', eyes: '#d2aaff', hairStyle: 'long', eyeStyle: 'dreamy', signature: 'crescent', planet: 'NEPTUNE', planetType: 'ice',
     desc: 'Neptune void scout · violet aura',
+    descVi: 'Điệp viên Hải Vương · hào quang tím',
   },
   rose: {
     name: 'HANA', cost: 24000, color: '#bd6b68', light: '#ffd5ef', auraColor: '#ff79c8',
     skin: '#f3c9b8', hair: '#64304e', eyes: '#ffa6d8', hairStyle: 'fringe', eyeStyle: 'spark', signature: 'flower', planet: 'JUPITER', planetType: 'gas',
     desc: 'Jupiter pulse medic · rose aura',
+    descVi: 'Đặc vụ Sao Mộc · hào quang hồng',
   },
   cobalt: {
     name: 'SORA', cost: 30000, color: '#398cbd', light: '#c9efff', auraColor: '#66cfff',
     skin: '#e7bfa8', hair: '#1b315e', eyes: '#9dc7ff', hairStyle: 'crown', eyeStyle: 'steady', signature: 'visor', planet: 'URANUS', planetType: 'ice',
     desc: 'Uranus sky hunter · cobalt aura',
+    descVi: 'Thợ săn Thiên Vương · hào quang băng',
   },
   onyx: {
     name: 'KURO', cost: 40000, color: '#737b8a', light: '#e8eef5', auraColor: '#d7bd85',
     skin: '#dcb7a4', hair: '#202631', eyes: '#dceaff', hairStyle: 'slick', eyeStyle: 'cold', signature: 'mask', planet: 'SATURN', planetType: 'ringed',
     desc: 'Saturn night sentinel · pale gold aura',
+    descVi: 'Vệ binh Sao Thổ · vành đai hoàng kim',
   },
 };
 
 const TRAIL_PRESETS = {
-  none: { name: 'NONE', cost: 0, color: '#9fb1bb', light: '#e6eef2', desc: 'Clean boots' },
-  cyan: { name: 'CYAN', cost: 1500, color: '#5ee7ff', light: '#b7f7ff', desc: 'Ion wake' },
-  gold: { name: 'GOLD', cost: 3000, color: '#ffd166', light: '#ffe6a1', desc: 'Aura dust' },
-  inferno: { name: 'INFERNO', cost: 6000, color: '#ff7a3d', light: '#ffd2a1', desc: 'Burning footsteps' },
-  void: { name: 'VOID', cost: 12000, color: '#b06cff', light: '#dcc0ff', desc: 'Collapse wake' },
+  none: { name: 'NONE', cost: 0, color: '#9fb1bb', light: '#e6eef2', desc: 'Clean boots', descVi: 'Không vệt chạy' },
+  cyan: { name: 'CYAN', cost: 1500, color: '#5ee7ff', light: '#b7f7ff', desc: 'Ion wake', descVi: 'Vệt năng lượng Ion' },
+  gold: { name: 'GOLD', cost: 3000, color: '#ffd166', light: '#ffe6a1', desc: 'Aura dust', descVi: 'Bụi sao hoàng kim' },
+  inferno: { name: 'INFERNO', cost: 6000, color: '#ff7a3d', light: '#ffd2a1', desc: 'Burning footsteps', descVi: 'Bước chân rực lửa' },
+  void: { name: 'VOID', cost: 12000, color: '#b06cff', light: '#dcc0ff', desc: 'Collapse wake', descVi: 'Vệt hư không tím' },
 };
 
 const FINISHER_PRESETS = {
-  standard: { name: 'STANDARD', cost: 0, color: '#9fb1bb', light: '#e8f4fa', desc: 'Classic kinetic elimination burst' },
-  nova: { name: 'SOLAR NOVA', cost: 15000, color: '#ff9f45', light: '#fff0b3', desc: 'Fiery golden shockwave & solar flares' },
-  cryo: { name: 'CRYO SHATTER', cost: 25000, color: '#6beeff', light: '#e3fcff', desc: 'Sub-zero frost ring & crystal shards' },
-  lightning: { name: 'ION STRIKE', cost: 40000, color: '#5ee7ff', light: '#ffffff', desc: 'Orbital lightning bolt & arc discharge' },
-  singularity: { name: 'VOID COLLAPSE', cost: 75000, color: '#b06cff', light: '#eed6ff', desc: 'Dark-matter vortex & violet pulse' },
-  supernova: { name: 'SUPERNOVA', cost: 150000, color: '#ffd166', light: '#ff7ad9', desc: 'Prismatic multi-ring cosmic detonation' },
+  standard: { name: 'STANDARD', cost: 0, color: '#9fb1bb', light: '#e8f4fa', desc: 'Classic kinetic elimination burst', descVi: 'Vụ nổ hạ gục tiêu chuẩn' },
+  nova: { name: 'SOLAR NOVA', cost: 15000, color: '#ff9f45', light: '#fff0b3', desc: 'Fiery golden shockwave & solar flares', descVi: 'Sóng xung kích rực nắng & tia lửa vàng' },
+  cryo: { name: 'CRYO SHATTER', cost: 25000, color: '#6beeff', light: '#e3fcff', desc: 'Sub-zero frost ring & crystal shards', descVi: 'Vòng băng giá & mảnh pha lê vỡ' },
+  lightning: { name: 'ION STRIKE', cost: 40000, color: '#5ee7ff', light: '#ffffff', desc: 'Orbital lightning bolt & arc discharge', descVi: 'Tia sét quỹ đạo & hồ quang điện' },
+  singularity: { name: 'VOID COLLAPSE', cost: 75000, color: '#b06cff', light: '#eed6ff', desc: 'Dark-matter vortex & violet pulse', descVi: 'Vòng xoáy hố đen & xung tím' },
+  supernova: { name: 'SUPERNOVA', cost: 150000, color: '#ffd166', light: '#ff7ad9', desc: 'Prismatic multi-ring cosmic detonation', descVi: 'Siêu tân tinh đa sắc rực rỡ' },
 };
 
 const CHALLENGE_POOL = [
   {
     id: 'kills', group: 'easy', metric: 'kills', goal: 5, reward: 250,
     name: 'Eliminate 5 operators',
+    nameVi: 'Hạ gục 5 đặc vụ',
   },
   {
     id: 'damage', group: 'easy', metric: 'damage', goal: 1500, reward: 300,
     name: 'Deal 1,500 damage',
+    nameVi: 'Gây 1,500 sát thương',
   },
   {
     id: 'skins', group: 'easy', metric: 'skins', goal: 3, reward: 250,
     name: 'Loot 3 skinned weapons',
+    nameVi: 'Nhặt 3 súng có màu',
   },
   {
     id: 'sniperKills', group: 'weapon', metric: 'sniperKills', goal: 2, reward: 350,
     name: 'Get 2 Sniper/Railgun elims',
+    nameVi: 'Hạ 2 địch bằng Sniper/Railgun',
   },
   {
     id: 'shotgunKills', group: 'weapon', metric: 'shotgunKills', goal: 2, reward: 300,
     name: 'Get 2 shotgun eliminations',
+    nameVi: 'Hạ 2 địch bằng Shotgun',
   },
   {
     id: 'rifleKills', group: 'weapon', metric: 'rifleKills', goal: 3, reward: 350,
-    name: 'Get 3 Rifle/Pulse/DMR elims',
+    name: 'Get 3 Rifle/Pulse/DMR/Ricochet elims',
+    nameVi: 'Hạ 3 địch bằng Rifle/Pulse/DMR/Ricochet',
   },
   {
     id: 'heavyKills', group: 'weapon', metric: 'heavyKills', goal: 2, reward: 350,
-    name: 'Get 2 Heavy (LMG/Minigun/Bazooka) elims',
+    name: 'Get 2 Heavy/Cryo/Mortar elims',
+    nameVi: 'Hạ 2 địch bằng Vũ khí Nặng/Băng/Cối',
   },
   {
     id: 'top5', group: 'rank', metric: 'top5', goal: 1, reward: 300,
     name: 'Finish in the top 5',
+    nameVi: 'Lọt vào Top 5 trận đấu',
   },
   {
     id: 'win', group: 'rank', metric: 'win', goal: 1, reward: 500,
     name: 'Win a match',
+    nameVi: 'Giành chiến thắng 1 trận',
   },
   {
     id: 'longshot', group: 'rank', metric: 'longshot', goal: 1, reward: 400,
     name: 'Eliminate from 900m+',
+    nameVi: 'Hạ địch từ khoảng cách 900m+',
   },
 ];
+
+function getLocalizedDesc(item) {
+  if (!item) return '';
+  return typeof userPrefs !== 'undefined' && userPrefs.lang === 'vi' && item.descVi ? item.descVi : (item.desc || '');
+}
+
+function getContractDisplayName(c) {
+  if (!c) return '';
+  if (typeof userPrefs !== 'undefined' && userPrefs.lang === 'vi') {
+    const def = CHALLENGE_POOL.find((item) => item.id === c.id);
+    if (def && def.nameVi) return def.nameVi;
+  }
+  return c.name || c.metric;
+}
 
 let profile = null;
 
@@ -405,12 +437,26 @@ function track(metric, amount = 1) {
   saveProfile();
   for (const c of completed) {
     if (typeof showToast === 'function') {
-      showToast('CONTRACT COMPLETE · +' + c.reward + ' AURA BANKED', 2200, 'gold');
+      const doneLbl = typeof t === 'function' ? t('contractDone') : 'CONTRACT COMPLETE';
+      showToast(doneLbl + ' · +' + c.reward + ' AURA', 2200, 'gold');
     }
     if (typeof sfx === 'function') sfx('aura');
   }
   renderProfileUI();
   return completed;
+}
+
+function bankPracticeProgress(aura, weaponKills) {
+  const p = ensureProfile();
+  const bankedAura = Math.max(0, Math.round(Number(aura) || 0));
+  const rankBefore = getRank(p.auraEarned).name;
+  addMatchWeaponKills(weaponKills);
+  p.auraBank += bankedAura;
+  p.auraEarned += bankedAura;
+  const rankUp = noteRankUp(rankBefore);
+  saveProfile();
+  renderProfileUI();
+  return { bankedAura, rankUp };
 }
 
 /* ---------------------------------------------------------
@@ -545,7 +591,8 @@ function purchaseItem(kind, id) {
   renderProfileUI();
   renderArmory();
   if (typeof sfx === 'function') sfx(kind === 'finisher' ? 'aura' : 'pickup');
-  if (typeof showToast === 'function') showToast(item.name + ' UNLOCKED', 1600, 'gold');
+  const unl = typeof t === 'function' ? t('unlockedToast') : 'UNLOCKED';
+  if (typeof showToast === 'function') showToast(item.name + ' ' + unl, 1600, 'gold');
   return true;
 }
 
@@ -646,7 +693,7 @@ function renderProfileUI() {
     ui.menuOpPlanet.textContent = operator.planet + ' · ' + operator.planetType.toUpperCase();
     ui.menuOpPlanet.style.color = operator.auraColor;
   }
-  if (ui.menuOpDesc) ui.menuOpDesc.textContent = operator.desc;
+  if (ui.menuOpDesc) ui.menuOpDesc.textContent = getLocalizedDesc(operator);
   if (ui.menuTrailName) {
     ui.menuTrailName.textContent = trail.name;
     ui.menuTrailName.style.color = trail.color;
@@ -660,9 +707,10 @@ function renderProfileUI() {
   }
   if (ui.lifetimeAura) ui.lifetimeAura.textContent = p.auraEarned.toLocaleString('en-US');
   if (ui.rankNext) {
+    const toWord = typeof t === 'function' ? t('toRank') : 'TO';
     ui.rankNext.textContent = rank.next
-      ? rank.toNext.toLocaleString('en-US') + ' TO ' + rank.next.name
-      : 'MAX RANK';
+      ? rank.toNext.toLocaleString('en-US') + ' ' + toWord + ' ' + rank.next.name
+      : (typeof t === 'function' ? t('maxRank') : 'MAX RANK');
   }
   if (ui.rankFill) {
     ui.rankFill.style.width = Math.round(rank.progress * 100) + '%';
@@ -672,14 +720,16 @@ function renderProfileUI() {
   if (ui.contractList) {
     const list = p.challenges.list;
     if (!list.length) {
-      ui.contractList.innerHTML = '<div class="contractRow"><div class="contractMeta">CONTRACTS REFRESH AT MIDNIGHT</div></div>';
+      const midTxt = typeof t === 'function' ? t('contractsMidnight') : 'CONTRACTS REFRESH AT MIDNIGHT';
+      ui.contractList.innerHTML = '<div class="contractRow"><div class="contractMeta">' + midTxt + '</div></div>';
     } else {
+      const cmpWord = typeof t === 'function' ? t('completeLabel') : 'COMPLETE';
       ui.contractList.innerHTML = list.map((c) => {
         const pct = Math.round(Math.min(1, c.progress / c.goal) * 100);
-        const meta = c.done ? 'COMPLETE · +' + c.reward + ' AURA'
+        const meta = c.done ? cmpWord + ' · +' + c.reward + ' AURA'
           : Math.floor(c.progress) + ' / ' + c.goal + ' · +' + c.reward + ' AURA';
         return '<div class="contractRow' + (c.done ? ' done' : '') + '">' +
-          '<div class="contractTop"><span class="contractName">' + escapeHtml(c.name) + '</span>' +
+          '<div class="contractTop"><span class="contractName">' + escapeHtml(getContractDisplayName(c)) + '</span>' +
           '<b class="contractReward">✦ ' + c.reward + '</b></div>' +
           '<div class="contractBar"><i style="width:' + pct + '%"></i></div>' +
           '<div class="contractMeta">' + meta + '</div></div>';
@@ -735,12 +785,14 @@ function renderArmory() {
           : '<div class="armoryPreview" style="--c:' + item.color + ';--l:' + item.light + '"></div>';
       const typeLabel = sec.kind === 'operator'
         ? (item.planet + ' · ' + item.planetType.toUpperCase())
-        : sec.kind === 'finisher' ? 'ELIMINATION VFX' : 'MOVEMENT TRAIL';
+        : sec.kind === 'finisher'
+          ? (typeof t === 'function' ? t('elimVfx') : 'ELIMINATION VFX')
+          : (typeof t === 'function' ? t('moveTrail') : 'MOVEMENT TRAIL');
       html += '<div class="armoryCard' + (equipped ? ' isEquipped' : '') + '">' +
         preview +
         '<div class="armoryName">' + item.name + '</div>' +
         '<div class="armoryType">' + typeLabel + '</div>' +
-        '<div class="armoryDesc">' + item.desc + '</div>' +
+        '<div class="armoryDesc">' + escapeHtml(getLocalizedDesc(item)) + '</div>' +
         '<button class="armoryBtn ' + cls + '" data-kind="' + sec.kind +
         '" data-id="' + id + '" data-action="' + action + '"' + (disabled ? ' disabled' : '') + '>' +
         label + '</button></div>';
@@ -755,10 +807,10 @@ function renderArmory() {
 }
 
 function masteryLabel(kills) {
-  if (kills >= 50) return 'MASTER';
-  if (kills >= 25) return 'VETERAN';
-  if (kills >= 10) return 'MARKSMAN';
-  if (kills >= 1) return 'INITIATE';
+  if (kills >= 50) return typeof t === 'function' ? t('masteryMaster') : 'MASTER';
+  if (kills >= 25) return typeof t === 'function' ? t('masteryVeteran') : 'VETERAN';
+  if (kills >= 10) return typeof t === 'function' ? t('masteryMarksman') : 'MARKSMAN';
+  if (kills >= 1) return typeof t === 'function' ? t('masteryInitiate') : 'INITIATE';
   return '—';
 }
 
@@ -777,9 +829,10 @@ function renderCareer() {
   if (ui.careerLifetime) ui.careerLifetime.textContent = p.auraEarned.toLocaleString('en-US');
   if (ui.careerBank) ui.careerBank.textContent = p.auraBank.toLocaleString('en-US');
   if (ui.careerRankNext) {
+    const toWord = typeof t === 'function' ? t('toRank') : 'TO';
     ui.careerRankNext.textContent = rank.next
-      ? rank.toNext.toLocaleString('en-US') + ' TO ' + rank.next.name
-      : 'MAX RANK';
+      ? rank.toNext.toLocaleString('en-US') + ' ' + toWord + ' ' + rank.next.name
+      : (typeof t === 'function' ? t('maxRank') : 'MAX RANK');
   }
   if (ui.careerRankFill) {
     ui.careerRankFill.style.width = Math.round(rank.progress * 100) + '%';
@@ -792,17 +845,18 @@ function renderCareer() {
     : null;
   const winRate = s.matches > 0 ? Math.round((s.wins / s.matches) * 100) : null;
   const perMatch = s.matches > 0 ? (s.kills / s.matches).toFixed(1) : null;
+  const tr = (k, fb) => (typeof t === 'function' ? t(k) : fb);
   const stats = [
-    ['MATCHES', s.matches.toLocaleString('en-US')],
-    ['WINS', s.wins.toLocaleString('en-US')],
-    ['WIN RATE', winRate === null ? '—' : winRate + '%'],
-    ['ELIMINATIONS', s.kills.toLocaleString('en-US')],
-    ['KILLS / MATCH', perMatch === null ? '—' : perMatch],
-    ['DAMAGE DEALT', s.damage.toLocaleString('en-US')],
-    ['ACCURACY', accuracy === null ? '—' : accuracy + '%'],
-    ['BEST PLACEMENT', s.bestPlacement > 0 ? '#' + s.bestPlacement : '—'],
-    ['BEST ELIMS', s.bestKills.toLocaleString('en-US')],
-    ['LONGEST SHOT', s.bestLongshot > 0 ? s.bestLongshot.toLocaleString('en-US') + 'm' : '—'],
+    [tr('statMatches', 'MATCHES'), s.matches.toLocaleString('en-US')],
+    [tr('statWins', 'WINS'), s.wins.toLocaleString('en-US')],
+    [tr('statWinRate', 'WIN RATE'), winRate === null ? '—' : winRate + '%'],
+    [tr('statElims', 'ELIMINATIONS'), s.kills.toLocaleString('en-US')],
+    [tr('statKillsPerMatch', 'KILLS / MATCH'), perMatch === null ? '—' : perMatch],
+    [tr('statDamage', 'DAMAGE DEALT'), s.damage.toLocaleString('en-US')],
+    [tr('statAccuracy', 'ACCURACY'), accuracy === null ? '—' : accuracy + '%'],
+    [tr('statBestPlace', 'BEST PLACEMENT'), s.bestPlacement > 0 ? '#' + s.bestPlacement : '—'],
+    [tr('statBestElims', 'BEST ELIMS'), s.bestKills.toLocaleString('en-US')],
+    [tr('statLongestShot', 'LONGEST SHOT'), s.bestLongshot > 0 ? s.bestLongshot.toLocaleString('en-US') + 'm' : '—'],
   ];
   if (ui.careerStats) {
     ui.careerStats.innerHTML = stats.map(([label, value]) =>
@@ -817,7 +871,9 @@ function renderCareer() {
       const kills = Math.max(0, Math.floor(Number(p.weaponKills[key]) || 0));
       const pct = Math.round(Math.min(1, kills / 50) * 100);
       const color = weapon.color || '#5ee7ff';
-      const perkTag = kills >= 50 ? ' · ★ APEX TRACER' : kills >= 25 ? ' · ✦ GLOW TRACER' : '';
+      const perkTag = kills >= 50
+        ? ' · ★ ' + tr('masteryApex', 'APEX TRACER')
+        : kills >= 25 ? ' · ✦ ' + tr('masteryGlow', 'GLOW TRACER') : '';
       html += '<div class="masteryRow' + (kills >= 50 ? ' maxed' : kills >= 25 ? ' veteran' : '') + '">' +
         '<div class="masteryTop">' +
         '<span class="masteryName" style="color:' + color + '">' + weapon.name + '</span>' +
@@ -891,10 +947,18 @@ function closeCareer() {
   renderProfileUI();
 }
 
+let settingsReturnToPause = false;
+
 function openSettings() {
-  if (game.state !== 'menu') return;
-  if (PROFILE_UI.armory) PROFILE_UI.armory.classList.add('hidden');
-  if (PROFILE_UI.career) PROFILE_UI.career.classList.add('hidden');
+  if (game.state !== 'menu' && game.state !== 'paused') return;
+  settingsReturnToPause = game.state === 'paused';
+  if (settingsReturnToPause) {
+    if (UI.pause) UI.pause.classList.add('hidden');
+  } else {
+    if (PROFILE_UI.armory) PROFILE_UI.armory.classList.add('hidden');
+    if (PROFILE_UI.career) PROFILE_UI.career.classList.add('hidden');
+    setActiveLobbyTab('settings');
+  }
   if (typeof updateGraphicsQualityUI === 'function') updateGraphicsQualityUI();
   if (typeof updateAudioSettingsUI === 'function') updateAudioSettingsUI();
   if (typeof updateFpsToggleUI === 'function') updateFpsToggleUI();
@@ -902,7 +966,6 @@ function openSettings() {
   if (typeof updateKeybindUI === 'function') updateKeybindUI();
   if (typeof applyLanguageUI === 'function') applyLanguageUI();
   if (PROFILE_UI.settings) PROFILE_UI.settings.classList.remove('hidden');
-  setActiveLobbyTab('settings');
   if (typeof sfx === 'function') sfx('ui');
 }
 
@@ -910,6 +973,13 @@ function closeSettings() {
   if (typeof rebindingAction !== 'undefined') rebindingAction = null;
   if (typeof updateKeybindUI === 'function') updateKeybindUI();
   if (PROFILE_UI.settings) PROFILE_UI.settings.classList.add('hidden');
+  if (settingsReturnToPause && game.state === 'paused') {
+    settingsReturnToPause = false;
+    if (UI.pause) UI.pause.classList.remove('hidden');
+    if (typeof resetHUDCache === 'function') resetHUDCache();
+    return;
+  }
+  settingsReturnToPause = false;
   setActiveLobbyTab('play');
   renderProfileUI();
 }
