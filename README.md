@@ -35,8 +35,8 @@ Open `index.html` in any modern desktop or mobile browser.
   - **D-Tier**: Pistol (`SIDEARM`, `+6%` move speed & `0.14s` fast draw).
   - **C-Tier**: SMG (`AUTO`), Shotgun (`PUMP`, 7 pellets, `+20%` point-blank), Revolver (`SEMI`, `30%` Armor Pen, `1.55×` crit).
   - **B-Tier**: Vector (`1180 RPM` SMG), Striker-12 (`AUTO` drum shotgun, `1.45×` crate dmg), **Rifle (`460 RPM` full-auto AR)**, Pulse AR (`3-round burst`, `15%` Armor Pen), DMR (`25%` Armor Pen), **Ion Bow** (silent, `1×` target pierce, `35%` Armor Pen).
-  - **A-Tier**: LMG (`75-mag`, cover shred), Ricochet (`3×` bounce, `+22%` per bounce), Cryo Beam (`slow + 15% Brittle debuff`), **Pyro** (`twin flame stream`, burn DoT, anti-stealth), Mortar (`lob over cover`), Sniper (`45%` Armor Pen, `+15%` longshot).
-  - **S-Tier**: Railgun (`2×` pierce, `60%` Armor Pen), **Tesla Arc** (`2-target` chain lightning, `1.5×` Dome shield shred), Minigun (`1320 RPM` + `+16%` hot overdrive), Bazooka (`92+28` blast, `2×` crate dmg).
+  - **A-Tier**: LMG (`75-mag`, cover shred), Ricochet (`3×` bounce, `+22%` per bounce), Cryo Beam (`slow + 15% Brittle debuff`), **Pyro** (`twin flame stream`, burn DoT, anti-stealth), Mortar (`lob over cover`), Sniper (`70 DMG`, `30%` Armor Pen, `+10%` longshot).
+  - **S-Tier**: Railgun (`96 DMG`, `2×` pierce, `62%` Armor Pen), **Tesla Arc** (`2-target` chain lightning, `1.5×` Dome shield shred), Minigun (`1320 RPM` + `+16%` hot overdrive), Bazooka (`92+28` blast, `2×` crate dmg).
 - **Active Tactical Reload & Armor Penetration**: Press `R` inside the golden `55%–82%` reload bar sweet-spot to snap-finish reloading immediately; specialized caliber/energy weapons bypass portions of enemy armor via `armorPen` & `armorMul`.
 - **Interactive Arena Environment**:
   - **Destructible Crates**: Wooden supply crates crack under gunfire, shatter into splinters, and can drop bonus medkits, armor, gadgets, or skinned weapons.
@@ -66,6 +66,14 @@ Engineered to stay smooth on weak laptops/phones while scaling up for high-end P
   - Delayed damage-drain HP bar and off-screen supply/grenade edge indicators.
 
 ## Releases
+
+### v0.1.9
+- **Balance — Sniper Nerf & Railgun S-Tier Identity**:
+  - **Sniper (`A-Tier`)**: Reduced base damage (`96 → 70`), slightly slower bolt cycle (`54 → 48 RPM`), tuned Armor Pen (`45% → 30%`), crit bonus (`24% → 18%`), crit multiplier (`1.55× → 1.45×`), and longshot bonus (`+15% → +10%`) so it no longer rivals S-Tier heavy ordnance.
+  - **Railgun (`S-Tier`)**: Buffed to `96 DMG` (`52 RPM`, `62%` Armor Pen, `2×` target pierce, `+18%` longshot) with hyper-beam shock rings.
+- **Multi-Device Special VFX & Visual Upgrades**:
+  - Added quality-scaled (`fx >= 1` / `High+`) pooled VFX: golden **starburst** flares on crits/explosions/fast reloads/eliminations, rising glowing **embers** on Pyro & burn DoT, 6-point rotating **frost crystals** on Cryo & Brittle shatters, crackling **arc bolts** on Tesla chains & EMP, S-tier hyper-beam shock ellipses, Brittle ice diamond indicators, and screen-edge **dash speedlines**.
+  - Baked zero-runtime-cost highway intersection studs and district outer perimeter ticks into `groundLayer`, expanded cached `getLightSprite` halos on High/Ultra (`flame`, `tesla`, `crossbow`, `starburst`, `A/S-tier` weapons), and tinted drifting atmospheric motes.
 
 ### v0.1.8
 - **Letter-Based Weapon Tier System (`D / C / B / A / S`)**: Replaced numeric tiers across weapon cards, Quick Armory, Safe Zone pedestals, floor loot badges, swap comparison prompts, loadout slot cards, HUD badges, and Career mastery rows.

@@ -188,6 +188,15 @@ function buildGroundLayer() {
         g.fillRect(vr.x - 22, hr.y + s, 16, 12);
         g.fillRect(vr.x + vr.w + 6, hr.y + s, 16, 12);
       }
+      // Baked intersection corner beacon studs (zero per-frame cost)
+      g.fillStyle = 'rgba(94,231,255,0.22)';
+      for (const [bx, by] of [
+        [vr.x - 4, hr.y - 4], [vr.x + vr.w + 1, hr.y - 4],
+        [vr.x - 4, hr.y + hr.h + 1], [vr.x + vr.w + 1, hr.y + hr.h + 1],
+      ]) {
+        g.fillRect(bx, by, 3, 3);
+      }
+      g.fillStyle = 'rgba(195,228,240,0.09)';
     }
   }
 
@@ -368,6 +377,16 @@ function buildGroundLayer() {
     g.arc(d.x, d.y, 138, 0, TAU);
     g.stroke();
     g.setLineDash([]);
+    // Baked outer perimeter tech ticks around each district landmark
+    g.strokeStyle = `rgba(${d.color},0.16)`;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const a0 = k * (TAU / 4) - 0.18;
+      g.moveTo(d.x + Math.cos(a0) * 176, d.y + Math.sin(a0) * 176);
+      g.arc(d.x, d.y, 176, a0, a0 + 0.36);
+    }
+    g.stroke();
 
     g.font = '800 22px "Segoe UI", system-ui, sans-serif';
     g.fillStyle = `rgba(${d.color},0.25)`;
@@ -453,15 +472,16 @@ function drawGround() {
     ctx.drawImage(groundLayer, sx, sy, sw, sh, vx0, vy0, vw, vh);
   }
 
-  // Drifting ambient atmospheric dust motes (Medium+)
+  // Drifting multi-tinted ambient atmospheric motes (Medium+)
   if (!getGraphicsSettings().ambient) return;
-  ctx.fillStyle = '#bfe9f2';
   for (const d of decor) {
     if (d.type !== 'mote') continue;
     const mx = (d.x + game.time * (d.vx || 0) + WORLD) % WORLD;
     const my = (d.y + game.time * (d.vy || 0) + WORLD) % WORLD;
     if (mx < v.l || mx > v.r || my < v.t || my > v.b) continue;
     const tw = 0.5 + 0.5 * Math.sin(game.time * 1.6 + d.phase);
+    const mod = Math.floor(d.phase * 10) % 3;
+    ctx.fillStyle = mod === 1 ? '#ffd98e' : mod === 2 ? '#99f6e4' : '#bfe9f2';
     ctx.globalAlpha = d.alpha * (0.4 + tw * 0.6);
     ctx.beginPath();
     ctx.arc(mx, my, d.size, 0, TAU);
@@ -1738,7 +1758,7 @@ function prewarmRenderSprites() {
     const w = WEAPONS[key];
     getGunSprite(w, w.color, weaponTierRank(w) >= 5);
   }
-  for (const c of ['#5ee7ff', '#ffd166', '#ff7a3d', '#ff6e27', '#61d8ff']) {
+  for (const c of ['#5ee7ff', '#ffd166', '#ff7a3d', '#ff6e27', '#61d8ff', '#56ff9f', '#c278ff', '#ff5cf4']) {
     getLightSprite(c);
   }
   if (typeof getCrateSprite === 'function') {
@@ -2336,6 +2356,20 @@ function drawEntity(e) {
 
   drawAura(e, baseAlpha);
 
+  if (w && w.tier === 'S' && fx >= 1) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,209,102,0.52)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const oa = game.time * 1.9 + e.seed;
+    ctx.arc(e.x, e.y, r + 10.5, oa, oa + 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, r + 10.5, oa + Math.PI, oa + Math.PI + 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Rotated exosuit torso + stride boots + thruster plumes + articulated forearms & weapon
   ctx.save();
   ctx.translate(e.x + swayX, e.y + bob + swayY);
@@ -2446,7 +2480,7 @@ function drawEntity(e) {
     ctx.stroke();
   }
 
-  // Cryo chilled frost rim
+  // Cryo chilled frost rim + Brittle amplification diamond indicator
   if (e.slowT > 0 && e.jamT <= 0) {
     ctx.save();
     ctx.strokeStyle = '#9ff5ff';
@@ -2456,6 +2490,18 @@ function drawEntity(e) {
     ctx.beginPath();
     ctx.arc(e.x, e.y, r + 6.5, 0, TAU);
     ctx.stroke();
+    ctx.setLineDash(DASH_EMPTY);
+    if (fx >= 1) {
+      const ix = e.x;
+      const iy = e.y - r - 28;
+      ctx.fillStyle = '#bff9ff';
+      ctx.globalAlpha = 0.9 * baseAlpha;
+      ctx.beginPath();
+      ctx.moveTo(ix, iy - 4.5); ctx.lineTo(ix + 4.5, iy);
+      ctx.lineTo(ix, iy + 4.5); ctx.lineTo(ix - 4.5, iy);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -2787,6 +2833,22 @@ function drawBeams() {
     ctx.beginPath();
     ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2);
     ctx.stroke();
+    // S-Tier hyper-beam plasma shock rings along wide beam axis
+    if (fx >= 1 && bm.width >= 3.5) {
+      const ba = Math.atan2(bm.y2 - bm.y1, bm.x2 - bm.x1);
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = a * 0.65;
+      for (const f of [0.24, 0.52, 0.8]) {
+        ctx.save();
+        ctx.translate(lerp(bm.x1, bm.x2, f), lerp(bm.y1, bm.y2, f));
+        ctx.rotate(ba);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 3.2, 8.5 + (1 - a) * 5.5, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
   ctx.restore();
 }
@@ -3027,6 +3089,70 @@ function drawParticles() {
       ctx.globalAlpha = a * a * 0.22;
       ctx.lineWidth = 6 + a * 6;
       ctx.stroke();
+    } else if (p.type === 'starburst') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle || 0);
+      const s = p.size * (0.7 + a * 0.5);
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(s, 0); ctx.lineTo(s * 0.16, s * 0.16);
+      ctx.lineTo(0, s); ctx.lineTo(-s * 0.16, s * 0.16);
+      ctx.lineTo(-s, 0); ctx.lineTo(-s * 0.16, -s * 0.16);
+      ctx.lineTo(0, -s); ctx.lineTo(s * 0.16, -s * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1.5, s * 0.16), 0, TAU); ctx.fill();
+      ctx.restore();
+    } else if (p.type === 'arcBolt') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle || 0);
+      ctx.globalAlpha = a * 0.92;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.0;
+      const len = p.size;
+      const zig = Math.sin(game.time * 85 + p.x) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(-len * 0.3, zig);
+      ctx.lineTo(len * 0.3, -zig);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+    } else if (p.type === 'ember') {
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = '#ff6e27';
+      ctx.lineWidth = p.size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025);
+      ctx.stroke();
+      ctx.fillStyle = '#fff0b3';
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, p.size * 0.45), 0, TAU); ctx.fill();
+    } else if (p.type === 'frostCrystal') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.angle || 0) + (1 - a) * 2.6);
+      ctx.globalAlpha = a * 0.88;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1.4;
+      const r = p.size;
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const ka = (k / 3) * Math.PI;
+        const kx = Math.cos(ka) * r;
+        const ky = Math.sin(ka) * r;
+        ctx.moveTo(-kx, -ky); ctx.lineTo(kx, ky);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -3035,7 +3161,8 @@ function drawParticles() {
     if (!!p.safe !== inSafe) continue;
     if (p.type === 'spark' || p.type === 'flash' || p.type === 'muzzleRing' ||
         p.type === 'dash' || p.type === 'casing' || p.type === 'shard' ||
-        p.type === 'wave') continue;
+        p.type === 'wave' || p.type === 'starburst' || p.type === 'arcBolt' ||
+        p.type === 'ember' || p.type === 'frostCrystal') continue;
     if (p.x < v.l || p.x > v.r || p.y < v.t || p.y > v.b) continue;
     const a = clamp(p.life / p.maxLife, 0, 1);
     if (p.type === 'ring') {
@@ -3093,26 +3220,29 @@ function drawDynamicLights() {
     const sp = getLightSprite(player.auraColor || '#5ee7ff');
     ctx.drawImage(sp, player.x - rad, player.y - rad, rad * 2, rad * 2);
   }
-  // Muzzle flashes & explosion flash light pools
+  // Muzzle flashes, starbursts & explosion flash light pools
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
-    if (p.type !== 'flash' || !!p.safe !== inSafe) continue;
+    if ((p.type !== 'flash' && p.type !== 'starburst') || !!p.safe !== inSafe) continue;
     if (p.x < v.l || p.x > v.r || p.y < v.t || p.y > v.b) continue;
     const a = clamp(p.life / p.maxLife, 0, 1);
-    const rad = p.size * 4.5;
-    ctx.globalAlpha = a * 0.45;
+    const rad = p.size * (p.type === 'starburst' ? 3.2 : 4.5);
+    ctx.globalAlpha = a * (p.type === 'starburst' ? 0.34 : 0.45);
     const sp = getLightSprite(p.color || '#ffd166');
     ctx.drawImage(sp, p.x - rad, p.y - rad, rad * 2, rad * 2);
   }
   if (!inSafe) {
-    // Supply beacons & burning barrels (Combat Map only)
+    // Supply beacons, A/S-tier loot glows & burning barrels (Combat Map only)
     for (let i = 0; i < pickups.length; i++) {
       const p = pickups[i];
-      if (!p.supply) continue;
+      const pw = p.kind === 'weapon' ? WEAPONS[p.weapon] : null;
+      const highWeapon = pw && weaponTierRank(pw) >= 4;
+      if (!p.supply && !highWeapon) continue;
       if (p.x < v.l || p.x > v.r || p.y < v.t || p.y > v.b) continue;
-      ctx.globalAlpha = 0.22 + 0.08 * Math.sin(game.time * 4);
-      const sp = getLightSprite('#ffd166');
-      ctx.drawImage(sp, p.x - 95, p.y - 95, 190, 190);
+      ctx.globalAlpha = p.supply ? (0.22 + 0.08 * Math.sin(game.time * 4)) : 0.16;
+      const col = p.supply ? '#ffd166' : weaponTierMeta(pw).color;
+      const rad = p.supply ? 95 : 54;
+      ctx.drawImage(getLightSprite(col), p.x - rad, p.y - rad, rad * 2, rad * 2);
     }
     for (let i = 0; i < barrels.length; i++) {
       const bar = barrels[i];
@@ -3150,15 +3280,23 @@ function drawDynamicLights() {
     const sp = getLightSprite('#46e5ff');
     ctx.drawImage(sp, dm.x - rad, dm.y - rad, rad * 2, rad * 2);
   }
-  // Flying Bazooka rocket thruster & Ricochet disc halos
+  // Flying Bazooka rocket thruster, Ricochet disc, Pyro flame, Tesla arc & Ion bolt halos
   for (let i = 0; i < bullets.length; i++) {
     const b = bullets[i];
-    if ((!b.explosive && !b.disc) || !!b.inSafeZone !== inSafe) continue;
+    if ((!b.explosive && !b.disc && !b.flame && !b.tesla && b.weapon !== 'crossbow') || !!b.inSafeZone !== inSafe) continue;
     if (b.x < v.l || b.x > v.r || b.y < v.t || b.y > v.b) continue;
     if (b.explosive) {
       ctx.globalAlpha = 0.42;
-      const sp = getLightSprite('#ff7a3d');
-      ctx.drawImage(sp, b.x - 68, b.y - 68, 136, 136);
+      ctx.drawImage(getLightSprite('#ff7a3d'), b.x - 68, b.y - 68, 136, 136);
+    } else if (b.flame) {
+      ctx.globalAlpha = 0.26;
+      ctx.drawImage(getLightSprite('#ff6e27'), b.x - 40, b.y - 40, 80, 80);
+    } else if (b.tesla) {
+      ctx.globalAlpha = 0.32;
+      ctx.drawImage(getLightSprite('#61d8ff'), b.x - 46, b.y - 46, 92, 92);
+    } else if (b.weapon === 'crossbow') {
+      ctx.globalAlpha = 0.24;
+      ctx.drawImage(getLightSprite('#56ff9f'), b.x - 36, b.y - 36, 72, 72);
     } else if (b.disc) {
       ctx.globalAlpha = 0.28;
       const sp = getLightSprite(b.bounceCount > 0 ? '#ffd166' : '#2ef2ff');
@@ -3364,6 +3502,35 @@ function drawOffscreenIndicators() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('!', ix, iy - 15.5);
+  }
+  ctx.restore();
+}
+
+function drawDashSpeedlines() {
+  if (!player || !player.alive || REDUCED_MOTION || game.state !== 'playing') return;
+  const fx = getGraphicsSettings().fx;
+  if (fx < 1) return;
+  const dashing = player.dashT > 0;
+  const boosted = player.speedBoostT > 0.2;
+  if (!dashing && !boosted) return;
+  const count = fx >= 2 ? 12 : 6;
+  const cx = W / 2;
+  const cy = H / 2;
+  const baseRad = Math.min(W, H) * 0.42;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = dashing ? (player.auraColor || '#5ee7ff') : '#7ef2ff';
+  ctx.lineWidth = dashing ? 1.8 : 1.2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * TAU + game.time * (dashing ? 2.4 : 0.8);
+    const r0 = baseRad + Math.sin(game.time * 18 + i) * 16;
+    const r1 = r0 + (dashing ? 58 : 34);
+    ctx.globalAlpha = dashing ? 0.26 : 0.14;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -4256,6 +4423,7 @@ function render() {
   if (!inSafeMap && !isPracticeMode()) drawZoneOverlay();
   if (!inSafeMap) drawOffscreenIndicators();
   drawAuraFlash();
+  drawDashSpeedlines();
   drawCrosshair();
   updateHUD();
   if (!inSafeMap) drawMinimap();

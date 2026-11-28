@@ -583,6 +583,9 @@ function startReload(e) {
         const txt = typeof t === 'function' ? t('fastReload') : 'FAST RELOAD!';
         spawnText(e.x, e.y - e.r - 18, txt, '#ffd166', 12, 0.85);
         spawnParticle('shock', e.x, e.y, 0, 0, 0.26, 0.26, 48, '#ffd166', 0);
+        if (getGraphicsSettings().fx >= 1) {
+          spawnParticle('starburst', e.x, e.y, 0, 0, 0.22, 0.22, 22, '#ffd166', 0, rand(0, TAU));
+        }
         sfx('crit');
         _fxSafeMap = prevFx;
       }
@@ -632,8 +635,8 @@ function updateWeapon(e, dt) {
         weapon: 'flamer', burn: true, trueDamage: false,
       });
       if (getGraphicsSettings().fx >= 1) {
-        spawnParticle('spark', e.x + rand(-6, 6), e.y + rand(-6, 6),
-          rand(-25, 25), rand(-55, -20), 0.24, 0.24, 2.1, '#ff9a3c', 3);
+        spawnParticle('ember', e.x + rand(-7, 7), e.y + rand(-6, 6),
+          rand(-24, 24), rand(-65, -26), 0.34, 0.34, rand(2.2, 3.8), '#ff9c38', 2.2);
       }
     }
     if (e.burnT <= 0) e.burnOwner = null;
@@ -980,8 +983,9 @@ function fireRound(e, angle, isBurstFollowup = false) {
   for (let i = 0; i < sparkCount; i++) {
     const a = angle + rand(-0.4, 0.4);
     const speed = rand(120, 340);
-    spawnParticle('spark', flashX, flashY, Math.cos(a) * speed, Math.sin(a) * speed,
-      rand(0.08, 0.17), 0.17, rand(1, 2.2), accent, 6);
+    spawnParticle(w.flame && gfx.fx >= 1 ? 'ember' : 'spark', flashX, flashY, Math.cos(a) * speed, Math.sin(a) * speed,
+      w.flame ? rand(0.18, 0.34) : rand(0.08, 0.17), w.flame ? 0.34 : 0.17,
+      w.flame ? rand(2.2, 4.0) : rand(1, 2.2), accent, w.flame ? 3.2 : 6);
   }
   const casingChance = (w.explosive || w.silent || w.flame || w.cryo || w.tesla || w.disc) ? 0 : (w.model === 'minigun' ? 0.5 : 0.78);
   if (e.isPlayer && gfx.fx >= 1 && Math.random() < casingChance) {
@@ -1120,9 +1124,12 @@ function explodeArea(x, y, radius, maxDmg, source, tag = 'BLAST', opts = {}) {
   for (let i = 0; i < sparks; i++) {
     const a = rand(0, TAU);
     const sp = rand(90, 420);
-    spawnParticle(i % 3 === 0 ? 'shard' : 'spark', x, y,
+    spawnParticle(i % 4 === 0 && gfx.fx >= 1 ? 'ember' : (i % 3 === 0 ? 'shard' : 'spark'), x, y,
       Math.cos(a) * sp, Math.sin(a) * sp, rand(0.22, 0.6), 0.6,
       rand(2, 4.5), i % 2 ? '#ff7a3d' : '#ffd166', 3.5, a);
+  }
+  if (gfx.fx >= 1) {
+    spawnParticle('starburst', x, y, 0, 0, 0.24, 0.24, Math.min(48, radius * 0.34), '#ffe299', 0, rand(0, TAU));
   }
   const smokeN = gfx.fx >= 1 ? 7 : 3;
   for (let i = 0; i < smokeN; i++) {
@@ -1237,11 +1244,15 @@ function detonateEMP(x, y, g, source, inSafe = false) {
   spawnDecal('scorch', x, y, g.radius * 0.3, '#0b2030', 0.45, 0);
   spawnParticle('wave', x, y, 0, 0, 0.48, 0.48, g.radius * 1.15, '#5ee7ff', 0);
   spawnParticle('shock', x, y, 0, 0, 0.34, 0.34, g.radius * 0.9, '#b8f7ff', 0);
-  for (let i = 0; i < 16; i++) {
+  const empFx = getGraphicsSettings().fx;
+  for (let i = 0; i < (empFx >= 1 ? 16 : 8); i++) {
     const a = rand(0, TAU);
     const sp = rand(100, 340);
-    spawnParticle('spark', x, y, Math.cos(a) * sp, Math.sin(a) * sp,
-      rand(0.25, 0.5), 0.5, rand(1.5, 3), '#5ee7ff', 3);
+    spawnParticle(empFx >= 1 && i % 3 === 0 ? 'arcBolt' : 'spark', x, y, Math.cos(a) * sp, Math.sin(a) * sp,
+      rand(0.2, 0.45), 0.45, empFx >= 1 && i % 3 === 0 ? 11 : rand(1.5, 3), '#5ee7ff', 3, a);
+  }
+  if (empFx >= 1) {
+    spawnParticle('starburst', x, y, 0, 0, 0.22, 0.22, 28, '#9ff6ff', 0, rand(0, TAU));
   }
   if (player && player.alive && !!player.inSafeZone === !!inSafe) {
     const pd = distance(x, y, player.x, player.y);
@@ -1654,8 +1665,8 @@ function detonateCryoBarrel(x, y, source) {
   for (let i = 0; i < shards; i++) {
     const a = rand(0, TAU);
     const sp = rand(95, 360);
-    spawnParticle(i % 2 ? 'shard' : 'spark', x, y, Math.cos(a) * sp, Math.sin(a) * sp,
-      rand(0.25, 0.55), 0.55, rand(2, 4.5), i % 3 ? '#5ee7ff' : '#ffffff', 3.2, a);
+    spawnParticle(gfx.fx >= 1 && i % 3 === 0 ? 'frostCrystal' : (i % 2 ? 'shard' : 'spark'), x, y, Math.cos(a) * sp, Math.sin(a) * sp,
+      rand(0.28, 0.58), 0.58, gfx.fx >= 1 && i % 3 === 0 ? rand(5, 8) : rand(2, 4.5), i % 3 ? '#5ee7ff' : '#ffffff', 3.2, a);
   }
   if (player && player.alive && !player.inSafeZone) {
     const pd = distance(x, y, player.x, player.y);
@@ -2526,6 +2537,12 @@ function updateBullets(dt) {
           const finalDmg = isCrit ? baseDmg * ((w && w.critMul) || 1.42) : baseDmg;
           spawnHitSparks(nx, ny, isCrit ? '#ffd166' : b.color);
           spawnParticle('shock', nx, ny, 0, 0, 0.2, 0.2, isCrit ? 44 : 32, isCrit ? '#ffd166' : b.color, 0);
+          if (isCrit && getGraphicsSettings().fx >= 1) {
+            spawnParticle('starburst', nx, ny, 0, 0, 0.18, 0.18, 22, '#ffd166', 0, rand(0, TAU));
+          }
+          if (b.chill > 0 && getGraphicsSettings().fx >= 1) {
+            spawnParticle('frostCrystal', nx, ny, rand(-70, 70), rand(-70, 70), 0.3, 0.3, 5.5, '#bff9ff', 3.5, rand(0, TAU));
+          }
           damageDummy(hitDummy, finalDmg, b.owner, {
             crit: isCrit,
             armorPen: b.armorPen || 0,
@@ -2829,7 +2846,14 @@ function updateBullets(dt) {
         if (b.chill > 0) {
           hit.slowT = Math.max(hit.slowT || 0, b.chill);
           if (getGraphicsSettings().fx >= 1) {
-            spawnParticle('shard', ix, iy, rand(-90, 90), rand(-90, 90), 0.25, 0.25, 3.2, '#9cf6ff', 4, rand(0, TAU));
+            spawnParticle('frostCrystal', ix, iy, rand(-90, 90), rand(-90, 90), 0.32, 0.32, 5.5, '#9cf6ff', 3.5, rand(0, TAU));
+          }
+        } else if (hit.slowT > 0 && getGraphicsSettings().fx >= 1) {
+          const brCount = getGraphicsSettings().fx >= 2 ? 3 : 2;
+          for (let k = 0; k < brCount; k++) {
+            const ba = rand(0, TAU);
+            spawnParticle('frostCrystal', ix, iy, Math.cos(ba) * rand(65, 150), Math.sin(ba) * rand(65, 150),
+              0.3, 0.3, rand(4.5, 7), '#c4fbff', 3.5, ba);
           }
         }
         if (b.burn > 0) {
@@ -2839,9 +2863,15 @@ function updateBullets(dt) {
           // Fire reveals cloaked operators cleanly.
           hit.stealth = false;
           hit.stealthBreakT = Math.max(hit.stealthBreakT || 0, 2.2);
+          if (getGraphicsSettings().fx >= 1) {
+            spawnParticle('ember', ix, iy, rand(-55, 55), rand(-90, -25), 0.34, 0.34, 3.6, '#ff9c38', 2.5);
+          }
         }
         spawnHitSparks(ix, iy, isCrit ? '#ffd166' : b.color);
         spawnParticle('shock', ix, iy, 0, 0, 0.22, 0.22, isCrit ? 46 : 34, isCrit ? '#ffd166' : b.color, 0);
+        if (isCrit && getGraphicsSettings().fx >= 1) {
+          spawnParticle('starburst', ix, iy, 0, 0, 0.18, 0.18, 24, '#ffd166', 0, rand(0, TAU));
+        }
         if (b.owner === player && b.bounceCount > 0) {
           spawnText(ix, iy - 30, 'BANK ×' + b.bounceCount, '#ffd166', 12, 0.85);
         }
@@ -2996,6 +3026,10 @@ function triggerTeslaChain(b, hitTarget, ix, iy, baseDmg, inSafe) {
     spawnBeam(curX, curY, mx, my, '#7be8ff', 2.8, 0.14);
     spawnBeam(mx, my, best.x, best.y, '#d6fbff', 2.4, 0.14);
     spawnHitSparks(best.x, best.y, '#7be8ff');
+    if (getGraphicsSettings().fx >= 1) {
+      spawnParticle('arcBolt', best.x, best.y, rand(-40, 40), rand(-40, 40), 0.2, 0.2, 12, '#8ef5ff', 2, rand(0, TAU));
+      spawnParticle('starburst', best.x, best.y, 0, 0, 0.16, 0.16, 16, '#8ef5ff', 0, rand(0, TAU));
+    }
     if (inSafe) {
       damageDummy(best, curDmg, b.owner, {
         crit: false,
@@ -3138,6 +3172,10 @@ function killEntity(e, source, byStorm, info = {}) {
     sfx('kill');
     game.zoomPunch = Math.min(0.036, (game.zoomPunch || 0) + 0.022);
     game.shake = Math.max(game.shake, e.elite ? 6.5 : 4.5);
+    game.auraFlash = Math.max(game.auraFlash || 0, 0.5);
+    if (getGraphicsSettings().fx >= 1) {
+      spawnParticle('starburst', e.x, e.y, 0, 0, 0.28, 0.28, 28, '#ffd166', 0, rand(0, TAU));
+    }
 
     source.killStreak = (source.killStreak || 0) + 1;
     source.streakT = 8.5;
