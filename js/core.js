@@ -42,124 +42,244 @@ const formatTime = (s) => {
 };
 
 /* ---------------------------------------------------------
-   Weapons, gadgets, modes, and tactical perks
+   Weapons, letter-tier metadata, gadgets, modes, and perks
    --------------------------------------------------------- */
+const WEAPON_TIER_ORDER = ['D', 'C', 'B', 'A', 'S'];
+const WEAPON_TIERS = {
+  D: { rank: 1, code: 'D', name: 'D-TIER', en: 'COMMON', vi: 'PHỔ THÔNG', color: '#9fb6c3', bg: 'rgba(159,182,195,0.16)' },
+  C: { rank: 2, code: 'C', name: 'C-TIER', en: 'TACTICAL', vi: 'CHIẾN THUẬT', color: '#58e6a0', bg: 'rgba(88,230,160,0.16)' },
+  B: { rank: 3, code: 'B', name: 'B-TIER', en: 'SPEC-OPS', vi: 'ĐẶC NHIỆM', color: '#4dd8ff', bg: 'rgba(77,216,255,0.18)' },
+  A: { rank: 4, code: 'A', name: 'A-TIER', en: 'PROTOTYPE', vi: 'NGUYÊN MẪU', color: '#c278ff', bg: 'rgba(194,120,255,0.20)' },
+  S: { rank: 5, code: 'S', name: 'S-TIER', en: 'APEX', vi: 'TỐI THƯỢNG', color: '#ffd166', bg: 'rgba(255,209,102,0.22)' },
+};
+
+function weaponTierMeta(w) {
+  const code = typeof w === 'string' ? w.toUpperCase() : (w && w.tier ? String(w.tier).toUpperCase() : 'D');
+  return WEAPON_TIERS[code] || WEAPON_TIERS.D;
+}
+
+function weaponTierRank(w) {
+  if (w && typeof w.tier === 'number') return w.tier;
+  return weaponTierMeta(w).rank;
+}
+
+function weaponDps(w, bonusMul = 1) {
+  if (!w) return 0;
+  const burst = Math.max(1, w.burstCount || 1);
+  const dmgPerTrigger = w.explosive
+    ? ((w.splashDmg || 0) + w.dmg)
+    : (w.dmg * (w.pellets || 1) * burst);
+  return Math.round((dmgPerTrigger * bonusMul * (w.rpm || 60)) / 60);
+}
+
+function getWeaponClassLabel(cat) {
+  const vi = typeof userPrefs !== 'undefined' && userPrefs.lang === 'vi';
+  const map = vi ? {
+    sidearm: 'LỤC', smg: 'TIỂU LIÊN', shotgun: 'SHOTGUN', ar: 'TRƯỜNG',
+    marksman: 'XẠ THỦ', exotic: 'ĐẶC BIỆT', lmg: 'TRUNG LIÊN', heavy: 'HẠNG NẶNG',
+    sniper: 'BẮN TỈA', apex: 'TỐI THƯỢNG',
+  } : {
+    sidearm: 'SIDEARM', smg: 'SMG', shotgun: 'SHOTGUN', ar: 'AR',
+    marksman: 'DMR', exotic: 'EXOTIC', lmg: 'LMG', heavy: 'HEAVY',
+    sniper: 'SNIPER', apex: 'APEX',
+  };
+  return map[cat] || String(cat || 'WEAPON').toUpperCase();
+}
+
+function getWeaponTraitText(w) {
+  if (!w) return '';
+  const vi = typeof userPrefs !== 'undefined' && userPrefs.lang === 'vi';
+  return (vi ? w.traitVi : w.traitEn) || w.traitEn || '';
+}
+
 const WEAPONS = {
   pistol: {
-    name: 'PISTOL', short: 'P', tier: 1, model: 'pistol',
-    dmg: 20, rpm: 345, mag: 12, reload: 1.05,
-    spread: 0.022, speed: 1550, pellets: 1, range: 920, pref: 300,
-    color: '#ffd166', tracer: '#ffe7a3', kick: 1.5, len: 26, thick: 9, sound: 'pistol',
+    name: 'PISTOL', short: 'P', tier: 'D', model: 'pistol', category: 'sidearm', fireMode: 'SEMI',
+    dmg: 21, rpm: 365, mag: 12, reload: 0.9,
+    spread: 0.02, speed: 1620, pellets: 1, range: 940, pref: 300,
+    falloffStart: 420, falloffMin: 0.72, moveMul: 1.06, swapTime: 0.14,
+    color: '#ffd166', tracer: '#ffe7a3', kick: 1.4, len: 26, thick: 9, sound: 'pistol',
     critBonus: 0.08,
+    traitEn: '+6% SPEED · FAST DRAW', traitVi: '+6% TỐC ĐỘ · RÚT NHANH',
   },
   smg: {
-    name: 'SMG', short: 'S', tier: 2, model: 'smg',
-    dmg: 10, rpm: 860, mag: 34, reload: 1.4,
-    spread: 0.018, bloomMul: 0.16, bloomMax: 0.014, moveSpreadMul: 1.15,
-    speed: 1900, pellets: 1, range: 840, pref: 260,
-    color: '#5ee7ff', tracer: '#b7f7ff', kick: 0.72, len: 30, thick: 8, sound: 'smg',
+    name: 'SMG', short: 'S', tier: 'C', model: 'smg', category: 'smg', fireMode: 'AUTO',
+    dmg: 10.5, rpm: 880, mag: 34, reload: 1.35,
+    spread: 0.017, bloomMul: 0.15, bloomMax: 0.013, moveSpreadMul: 1.14,
+    speed: 1940, pellets: 1, range: 860, pref: 260,
+    falloffStart: 360, falloffMin: 0.65, moveMul: 1.03,
+    color: '#5ee7ff', tracer: '#b7f7ff', kick: 0.68, len: 30, thick: 8, sound: 'smg',
     critBonus: 0.06,
+    traitEn: 'STRAIGHT SPRAY · MOBILE', traitVi: 'ĐƯỜNG ĐẠN THẲNG · CƠ ĐỘNG',
   },
   shotgun: {
-    name: 'SHOTGUN', short: 'G', tier: 2, model: 'shotgun',
-    dmg: 11.5, rpm: 92, mag: 6, reload: 1.85,
-    spread: 0.155, speed: 1320, pellets: 6, range: 520, pref: 135,
+    name: 'SHOTGUN', short: 'G', tier: 'C', model: 'shotgun', category: 'shotgun', fireMode: 'PUMP',
+    dmg: 10.5, rpm: 94, mag: 6, reload: 1.8,
+    spread: 0.145, speed: 1360, pellets: 7, range: 520, pref: 135,
+    falloffStart: 220, falloffMin: 0.52, pointBlankBonus: 0.2,
     color: '#ff9f45', tracer: '#ffd2a1', kick: 4.8, len: 32, thick: 11, sound: 'shotgun',
-    critBonus: 0.05, knockback: 18,
+    critBonus: 0.05, knockback: 22,
+    traitEn: 'POINT-BLANK +20% · 7 PELLETS', traitVi: 'CẬN CHIẾN +20% · 7 MẢNH',
   },
   revolver: {
-    name: 'REVOLVER', short: 'RV', tier: 2, model: 'revolver',
-    dmg: 44, rpm: 155, mag: 6, reload: 1.65,
-    spread: 0.016, speed: 1850, pellets: 1, range: 1120, pref: 360,
-    color: '#ff8c42', tracer: '#ffd0a8', kick: 4.4, len: 30, thick: 10, sound: 'revolver',
-    critBonus: 0.16,
+    name: 'REVOLVER', short: 'RV', tier: 'C', model: 'revolver', category: 'sidearm', fireMode: 'SEMI',
+    dmg: 46, rpm: 158, mag: 6, reload: 1.55,
+    spread: 0.015, speed: 1920, pellets: 1, range: 1140, pref: 360,
+    falloffStart: 620, falloffMin: 0.78, armorPen: 0.3, critMul: 1.55,
+    color: '#ff8c42', tracer: '#ffd0a8', kick: 4.2, len: 30, thick: 10, sound: 'revolver',
+    critBonus: 0.18,
+    traitEn: 'AP 30% · 1.55× CRIT', traitVi: 'XUYÊN GIÁP 30% · CHÍ MẠNG 1.55×',
+  },
+  vector: {
+    name: 'VECTOR', short: 'VC', tier: 'B', model: 'vector', category: 'smg', fireMode: 'AUTO',
+    dmg: 8, rpm: 1180, mag: 40, reload: 1.25,
+    spread: 0.014, bloomMul: 0.12, bloomMax: 0.011, moveSpreadMul: 1.1,
+    speed: 2080, pellets: 1, range: 780, pref: 230,
+    falloffStart: 320, falloffMin: 0.6, moveMul: 1.04,
+    color: '#3bf0ff', tracer: '#bdfbff', kick: 0.5, len: 31, thick: 10, sound: 'vector',
+    critBonus: 0.07,
+    traitEn: '1180 RPM · LASER RECOIL', traitVi: '1180 RPM · GIẬT SIÊU NHẸ',
+  },
+  autoshot: {
+    name: 'STRIKER-12', short: 'ST', tier: 'B', model: 'autoshot', category: 'shotgun', fireMode: 'AUTO',
+    dmg: 8.8, rpm: 235, mag: 12, reload: 1.95,
+    spread: 0.14, speed: 1440, pellets: 5, range: 470, pref: 145,
+    falloffStart: 200, falloffMin: 0.52, crateDmgMul: 1.45,
+    color: '#ff7043', tracer: '#ffc49b', kick: 3.0, len: 36, thick: 12, sound: 'autoshot',
+    critBonus: 0.04, knockback: 14,
+    traitEn: 'FULL-AUTO DRUM · BREACHER', traitVi: 'TRỐNG TỰ ĐỘNG · PHÁ HÒM 1.45×',
   },
   rifle: {
-    name: 'RIFLE', short: 'R', tier: 3, model: 'rifle',
-    dmg: 34, rpm: 185, mag: 16, reload: 1.7,
-    spread: 0.012, speed: 2250, pellets: 1, range: 1500, pref: 460,
-    color: '#ff5a5f', tracer: '#ffa3a6', kick: 3.9, len: 40, thick: 10, sound: 'rifle',
+    name: 'RIFLE', short: 'R', tier: 'B', model: 'rifle', category: 'ar', fireMode: 'AUTO',
+    dmg: 19, rpm: 460, mag: 28, reload: 1.6,
+    spread: 0.011, bloomMul: 0.14, bloomMax: 0.015, moveSpreadMul: 1.2,
+    speed: 2350, pellets: 1, range: 1450, pref: 460,
+    falloffStart: 780, falloffMin: 0.78,
+    color: '#ff5a5f', tracer: '#ffa3a6', kick: 2.1, len: 40, thick: 10, sound: 'rifle',
     critBonus: 0.1,
+    traitEn: 'FULL-AUTO AR · BALANCED', traitVi: 'SÚNG TRƯỜNG TỰ ĐỘNG · TOÀN DIỆN',
   },
   pulse: {
-    name: 'PULSE AR', short: 'PL', tier: 3, model: 'pulse',
-    dmg: 15, rpm: 145, mag: 24, reload: 1.75, burstCount: 3, burstGap: 0.055,
-    spread: 0.012, bloomMul: 0.15, bloomMax: 0.012, moveSpreadMul: 1.18,
-    speed: 2200, pellets: 1, range: 1350, pref: 430,
-    color: '#38f2d8', tracer: '#a8fff0', kick: 2.0, len: 42, thick: 10, sound: 'pulse',
-    critBonus: 0.1,
+    name: 'PULSE AR', short: 'PL', tier: 'B', model: 'pulse', category: 'ar', fireMode: 'BURST',
+    dmg: 16, rpm: 152, mag: 24, reload: 1.7, burstCount: 3, burstGap: 0.052,
+    spread: 0.011, bloomMul: 0.14, bloomMax: 0.012, moveSpreadMul: 1.16,
+    speed: 2260, pellets: 1, range: 1380, pref: 430,
+    falloffStart: 760, falloffMin: 0.8, armorPen: 0.15,
+    color: '#38f2d8', tracer: '#a8fff0', kick: 1.9, len: 42, thick: 10, sound: 'pulse',
+    critBonus: 0.11,
+    traitEn: '3-ROUND BURST · AP 15%', traitVi: 'LOẠT 3 VIÊN · XUYÊN GIÁP 15%',
   },
   dmr: {
-    name: 'DMR', short: 'DM', tier: 3, model: 'dmr',
-    dmg: 33, rpm: 235, mag: 12, reload: 1.8,
-    spread: 0.008, speed: 2550, pellets: 1, range: 1680, pref: 560,
-    color: '#7bf5c1', tracer: '#c9ffe4', kick: 3.1, len: 44, thick: 9, sound: 'dmr',
-    critBonus: 0.15,
+    name: 'DMR', short: 'DM', tier: 'B', model: 'dmr', category: 'marksman', fireMode: 'SEMI',
+    dmg: 36, rpm: 245, mag: 14, reload: 1.75,
+    spread: 0.007, speed: 2620, pellets: 1, range: 1700, pref: 560,
+    armorPen: 0.25, critMul: 1.5,
+    color: '#7bf5c1', tracer: '#c9ffe4', kick: 2.9, len: 44, thick: 9, sound: 'dmr',
+    critBonus: 0.16,
+    traitEn: 'PRECISION SEMI · AP 25%', traitVi: 'BÁN TỰ ĐỘNG CHUẨN · XUYÊN GIÁP 25%',
+  },
+  crossbow: {
+    name: 'ION BOW', short: 'IB', tier: 'B', model: 'crossbow', category: 'exotic', fireMode: 'BOLT',
+    dmg: 54, rpm: 86, mag: 6, reload: 1.45,
+    spread: 0.004, speed: 2700, pellets: 1, range: 1480, pref: 500,
+    pierce: 1, armorPen: 0.35, critMul: 1.5, silent: true, knockback: 18,
+    color: '#56ff9f', tracer: '#c4ffe0', kick: 1.7, len: 40, thick: 13, sound: 'crossbow',
+    critBonus: 0.28,
+    traitEn: 'SILENT · PIERCE · AP 35%', traitVi: 'GIẢM THANH · XUYÊN MỤC TIÊU · AP 35%',
   },
   lmg: {
-    name: 'LMG', short: 'LM', tier: 4, model: 'lmg',
-    dmg: 13.5, rpm: 670, mag: 70, reload: 3.05,
-    spread: 0.026, bloomMul: 0.18, bloomMax: 0.018, moveSpreadMul: 1.2,
-    speed: 1980, pellets: 1, range: 1080, pref: 400,
-    color: '#c7f464', tracer: '#eaffb0', kick: 1.85, len: 48, thick: 14, sound: 'lmg',
+    name: 'LMG', short: 'LM', tier: 'A', model: 'lmg', category: 'lmg', fireMode: 'AUTO',
+    dmg: 14.5, rpm: 690, mag: 75, reload: 2.85,
+    spread: 0.024, bloomMul: 0.15, bloomMax: 0.016, moveSpreadMul: 1.18,
+    speed: 2040, pellets: 1, range: 1120, pref: 400,
+    crateDmgMul: 1.35,
+    color: '#c7f464', tracer: '#eaffb0', kick: 1.75, len: 48, thick: 14, sound: 'lmg',
     critBonus: 0.05, moveMul: 0.95,
+    traitEn: '75-MAG SAW · COVER SHRED', traitVi: 'BĂNG 75 VIÊN · ÁP CHẾ & PHÁ HÒM',
   },
   ricochet: {
-    name: 'RICOCHET', short: 'RC', tier: 4, model: 'ricochet',
-    dmg: 38, rpm: 195, mag: 14, reload: 1.75,
-    spread: 0.01, speed: 2050, pellets: 1, range: 1680, pref: 470,
-    color: '#2ef2ff', tracer: '#b5fbff', kick: 2.9, len: 44, thick: 11, sound: 'ricochet',
-    critBonus: 0.14, bounces: 2, bounceBonus: 0.15, disc: true,
+    name: 'RICOCHET', short: 'RC', tier: 'A', model: 'ricochet', category: 'exotic', fireMode: 'DISC',
+    dmg: 39, rpm: 200, mag: 14, reload: 1.7,
+    spread: 0.009, speed: 2120, pellets: 1, range: 1740, pref: 470,
+    color: '#2ef2ff', tracer: '#b5fbff', kick: 2.8, len: 44, thick: 11, sound: 'ricochet',
+    critBonus: 0.14, bounces: 3, bounceBonus: 0.22, disc: true,
+    traitEn: '3× BOUNCE · +22%/BOUNCE', traitVi: 'NẢY 3 LẦN · +22% SÁT THƯƠNG/LẦN',
   },
   cryo: {
-    name: 'CRYO BEAM', short: 'CR', tier: 4, model: 'cryo',
-    dmg: 11.5, rpm: 760, mag: 44, reload: 2.1,
-    spread: 0.022, bloomMul: 0.14, bloomMax: 0.014, moveSpreadMul: 1.12,
-    speed: 1380, pellets: 1, range: 510, pref: 230,
-    color: '#76e8ff', tracer: '#daf9ff', kick: 0.55, len: 42, thick: 14, sound: 'cryo',
-    critBonus: 0.04, chill: 0.78, cryo: true, crateDmgMul: 1.15, moveMul: 0.96,
+    name: 'CRYO BEAM', short: 'CR', tier: 'A', model: 'cryo', category: 'exotic', fireMode: 'STREAM',
+    dmg: 12, rpm: 780, mag: 46, reload: 2.0,
+    spread: 0.02, bloomMul: 0.13, bloomMax: 0.013, moveSpreadMul: 1.1,
+    speed: 1440, pellets: 1, range: 525, pref: 230,
+    color: '#76e8ff', tracer: '#daf9ff', kick: 0.5, len: 42, thick: 14, sound: 'cryo',
+    critBonus: 0.04, chill: 1.05, cryo: true, crateDmgMul: 1.15, moveMul: 0.96,
+    traitEn: 'SLOW + BRITTLE (+15% DMG)', traitVi: 'LÀM CHẬM + GIÒN BĂNG (+15% DMG)',
+  },
+  flamer: {
+    name: 'PYRO', short: 'PY', tier: 'A', model: 'flamer', category: 'exotic', fireMode: 'STREAM',
+    dmg: 5.2, rpm: 820, mag: 54, reload: 2.15,
+    spread: 0.095, bloomMul: 0.1, bloomMax: 0.014, moveSpreadMul: 1.06,
+    speed: 960, pellets: 2, range: 415, pref: 185,
+    color: '#ff6e27', tracer: '#ffd070', kick: 0.38, len: 44, thick: 14, sound: 'flamer',
+    canCrit: false, flame: true, burn: 2.8, crateDmgMul: 1.45, moveMul: 0.96,
+    traitEn: 'TWIN FLAME · BURN DOT · ANTI-STEALTH', traitVi: 'LUỒNG LỬA KÉP · THIÊU ĐỐT · PHÁ TÀNG HÌNH',
   },
   mortar: {
-    name: 'MORTAR', short: 'MT', tier: 4, model: 'mortar',
-    dmg: 22, splashDmg: 74, splashRadius: 124, selfDmgMul: 0.58,
-    rpm: 68, mag: 4, reload: 2.35,
-    spread: 0.025, speed: 560, pellets: 1, range: 740, minRange: 120, pref: 460,
-    color: '#ff784f', tracer: '#ffd08f', kick: 5.6, len: 42, thick: 15, sound: 'mortar',
-    canCrit: false, lobbed: true, explosive: true, knockback: 230, crateDmgMul: 1.65,
+    name: 'MORTAR', short: 'MT', tier: 'A', model: 'mortar', category: 'heavy', fireMode: 'LOB',
+    dmg: 24, splashDmg: 82, splashRadius: 130, selfDmgMul: 0.55,
+    rpm: 70, mag: 4, reload: 2.25,
+    spread: 0.022, speed: 585, pellets: 1, range: 760, minRange: 115, pref: 460,
+    color: '#ff784f', tracer: '#ffd08f', kick: 5.4, len: 42, thick: 15, sound: 'mortar',
+    canCrit: false, lobbed: true, explosive: true, knockback: 240, crateDmgMul: 1.7,
     moveMul: 0.92,
+    traitEn: 'LOB OVER WALLS · 82 BLAST', traitVi: 'BẮN CẦU VỒNG VƯỢT TƯỜNG · NỔ 82',
   },
   sniper: {
-    name: 'SNIPER', short: 'SR', tier: 4, model: 'sniper',
-    dmg: 94, rpm: 52, mag: 4, reload: 2.5,
-    spread: 0.003, speed: 3250, pellets: 1, range: 2150, pref: 820,
-    color: '#b06cff', tracer: '#dcc0ff', kick: 7.0, len: 54, thick: 10, sound: 'sniper',
-    critBonus: 0.22, beam: true, knockback: 35,
+    name: 'SNIPER', short: 'SR', tier: 'A', model: 'sniper', category: 'sniper', fireMode: 'BOLT',
+    dmg: 96, rpm: 54, mag: 4, reload: 2.4,
+    spread: 0.0025, speed: 3320, pellets: 1, range: 2150, pref: 820,
+    armorPen: 0.45, critMul: 1.55, longshotBonus: 0.15,
+    color: '#b06cff', tracer: '#dcc0ff', kick: 6.8, len: 54, thick: 10, sound: 'sniper',
+    critBonus: 0.24, beam: true, knockback: 36,
+    traitEn: 'AP 45% · LONGSHOT +15%', traitVi: 'XUYÊN GIÁP 45% · TẦM XA +15%',
   },
   railgun: {
-    name: 'RAILGUN', short: 'RG', tier: 5, model: 'railgun',
-    dmg: 86, rpm: 48, mag: 4, reload: 2.65,
-    spread: 0.002, speed: 3600, pellets: 1, range: 2250, pref: 840,
-    color: '#ff5cf4', tracer: '#ffc4fb', kick: 7.4, len: 56, thick: 11, sound: 'railgun',
-    critBonus: 0.2, pierce: 1, beam: true, knockback: 42,
+    name: 'RAILGUN', short: 'RG', tier: 'S', model: 'railgun', category: 'apex', fireMode: 'BEAM',
+    dmg: 92, rpm: 50, mag: 4, reload: 2.5,
+    spread: 0.0015, speed: 3680, pellets: 1, range: 2280, pref: 840,
+    armorPen: 0.6, critMul: 1.55, longshotBonus: 0.15,
+    color: '#ff5cf4', tracer: '#ffc4fb', kick: 7.2, len: 56, thick: 11, sound: 'railgun',
+    critBonus: 0.22, pierce: 2, beam: true, knockback: 45,
+    traitEn: 'PIERCE ×2 · AP 60% · BEAM', traitVi: 'XUYÊN 2 MỤC TIÊU · AP 60%',
+  },
+  tesla: {
+    name: 'TESLA ARC', short: 'TS', tier: 'S', model: 'tesla', category: 'apex', fireMode: 'ARC',
+    dmg: 20, rpm: 340, mag: 28, reload: 2.05,
+    spread: 0.02, bloomMul: 0.13, bloomMax: 0.013, moveSpreadMul: 1.08,
+    speed: 2520, pellets: 1, range: 780, pref: 320,
+    color: '#61d8ff', tracer: '#d4f6ff', kick: 1.1, len: 46, thick: 14, sound: 'tesla',
+    critBonus: 0.08, tesla: true, chainRange: 205, chainTargets: 2, chainDmgMul: 0.56, shieldDmgMul: 1.5, armorMul: 1.35,
+    traitEn: 'CHAIN ×2 · SHREDS SHIELDS', traitVi: 'SÉT LAN ×2 · PHÁ GIÁP & KHIÊN',
   },
   minigun: {
-    name: 'MINIGUN', short: 'MG', tier: 5, model: 'minigun',
-    dmg: 8.5, rpm: 1260, mag: 96, reload: 3.45,
-    spread: 0.024, bloomMul: 0.14, bloomMax: 0.015, heatSpread: 0.014, moveSpreadMul: 1.15,
-    speed: 2050, pellets: 1, range: 920, pref: 340,
-    color: '#ffbe3b', tracer: '#ffe38f', kick: 1.1, len: 50, thick: 17, sound: 'minigun',
-    critBonus: 0, critMul: 1.2, knockback: 3.5, crateDmgMul: 1.25,
-    spinUp: 0.52, spinDown: 0.85, moveMul: 0.88, firingMoveMul: 0.64,
+    name: 'MINIGUN', short: 'MG', tier: 'S', model: 'minigun', category: 'apex', fireMode: 'ROTARY',
+    dmg: 8.8, rpm: 1320, mag: 100, reload: 3.3,
+    spread: 0.022, bloomMul: 0.13, bloomMax: 0.014, heatSpread: 0.012, moveSpreadMul: 1.14,
+    speed: 2100, pellets: 1, range: 940, pref: 340,
+    color: '#ffbe3b', tracer: '#ffe38f', kick: 1.05, len: 50, thick: 17, sound: 'minigun',
+    critBonus: 0, critMul: 1.2, knockback: 3.5, crateDmgMul: 1.3,
+    spinUp: 0.42, spinDown: 0.8, moveMul: 0.89, firingMoveMul: 0.68, overdriveBonus: 0.16,
+    traitEn: '1320 RPM · HOT OVERDRIVE +16%', traitVi: '1320 RPM · QUÁ NHIỆT +16% DMG',
   },
   bazooka: {
-    name: 'BAZOOKA', short: 'BZ', tier: 5, model: 'bazooka',
-    dmg: 24, splashDmg: 82, splashRadius: 138, selfDmgMul: 0.72,
-    rpm: 36, mag: 1, reload: 2.25,
-    spread: 0.016, speed: 560, rocketAccel: 1150, rocketMaxSpeed: 980,
-    pellets: 1, range: 1080, pref: 470,
-    color: '#ff6b35', tracer: '#ffcf70', kick: 8.4, len: 54, thick: 15, sound: 'bazooka',
-    canCrit: false, explosive: true, knockback: 300, crateDmgMul: 1.85,
-    moveMul: 0.86,
+    name: 'BAZOOKA', short: 'BZ', tier: 'S', model: 'bazooka', category: 'apex', fireMode: 'ROCKET',
+    dmg: 28, splashDmg: 92, splashRadius: 148, selfDmgMul: 0.68,
+    rpm: 38, mag: 1, reload: 2.15,
+    spread: 0.014, speed: 580, rocketAccel: 1220, rocketMaxSpeed: 1040,
+    pellets: 1, range: 1120, pref: 470,
+    color: '#ff6b35', tracer: '#ffcf70', kick: 8.2, len: 54, thick: 15, sound: 'bazooka',
+    canCrit: false, explosive: true, knockback: 320, crateDmgMul: 2.0,
+    moveMul: 0.88,
+    traitEn: '92+28 BLAST · 2× CRATE DMG', traitVi: 'NỔ 92+28 · PHÁ HÒM 2×',
   },
 };
 
@@ -302,7 +422,7 @@ const I18N = {
     dailyContracts: 'DAILY CONTRACTS', resetMidnight: 'RESET 00:00',
     combatControls: 'COMBAT CONTROLS', alwaysSprint: 'ALWAYS SPRINT',
     selectMode: 'SELECT MODE', dropIn: 'DROP IN', pressEnter: 'PRESS ENTER TO LAUNCH',
-    tagline: '30-operator expanded arena. 15 weapons including Mortar, Ricochet & Cryo Beam, 5 gadgets, Hot Zones, Bounties & Shield Pylons.',
+    tagline: '30-operator expanded arena. 20 D→S tier weapons (Tesla Arc, Pyro, Full-Auto Rifle, Ion Bow), 5 gadgets, Hot Zones & Bounties.',
     lifetimeAura: 'LIFETIME AURA', trail: 'TRAIL',
     settingsTitle: 'SETTINGS', systemConfig: 'SYSTEM CONFIGURATION', close: 'CLOSE',
     graphicsHead: 'GRAPHICS & PERFORMANCE', multiDevice: 'MULTI-DEVICE ENGINE',
@@ -319,8 +439,8 @@ const I18N = {
     careerEyebrow: 'SERVICE RECORD', careerTitle: 'CAREER', weaponMastery: 'WEAPON MASTERY (25+ GLOW · 50+ APEX TRACER)',
     matchPaused: 'MATCH PAUSED', holdPosition: 'HOLD POSITION', resume: 'RESUME',
     returnSafe: 'RETURN TO SAFE ZONE', quitLobby: 'QUIT TO LOBBY',
-    modeClassicDesc: '30 operators · 4400m map, 15 weapons, 5 gadgets, Hot Zones, Bounties & Shield Pylons',
-    modePracticeDesc: '20 ops · Dedicated Safe Zone map, all 15 weapons & 5 gadgets free, no storm',
+    modeClassicDesc: '30 operators · 4400m map, 20 weapons, 5 gadgets, Hot Zones, Bounties & Shield Pylons',
+    modePracticeDesc: '20 ops · Dedicated Safe Zone map, all 20 weapons & 5 gadgets free, no storm',
     perkVanguardDesc: 'Start with +30 Armor & 90 Max Armor',
     perkStrikerDesc: '-22% Reload time, -25% Dash CD & +8% Crit',
     perkScoutDesc: '+10% Move speed & +35% Minimap radar range',
@@ -328,16 +448,17 @@ const I18N = {
     ctrlMove: 'Move', ctrlFire: 'Fire / Gadget', ctrlSwitch: 'Switch Gun', ctrlSwap: 'Loot / Reload', ctrlDash: 'Dash · i-frames', ctrlSafe: 'Safe · TP · Guns',
     dashReady: 'DASH READY',
     buffReady: 'COMBAT READY', buffSafe: 'SAFE ZONE · INVULNERABLE', buffStealth: 'STEALTH · CLOAKED',
-    buffPylon: 'PYLON · RECHARGING ARMOR', buffEmp: 'EMP JAMMED', buffChilled: 'CRYO CHILLED',
+    buffPylon: 'PYLON · RECHARGING ARMOR', buffEmp: 'EMP JAMMED', buffChilled: 'CRYO CHILLED', buffBurn: 'BURNING · DOT',
     buffDash: 'DASH · EVADE', buffSpeed: 'SPEED BOOST', buffRegen: 'REGENERATING',
-    buffMortar: 'MORTAR · LOBBED SHELL', buffOrdnance: 'ORDNANCE ARMED', buffRotaryHot: 'ROTARY HOT',
+    buffMortar: 'MORTAR · LOBBED SHELL', buffSilent: 'ION BOW · SILENT', buffTesla: 'TESLA · CHAIN ARC',
+    buffOrdnance: 'ORDNANCE ARMED', buffRotaryHot: 'ROTARY HOT',
     buffSpinning: 'SPINNING UP', buffMinigunActive: '6-BARREL ACTIVE', buffStreakDmg: 'STREAK',
     secOperators: 'OPERATORS', secTrails: 'TRAILS', secFinishers: 'FINISHER VFX (BUY WITH AURA)',
     equipped: 'EQUIPPED', equip: 'EQUIP',
     pillElims: 'ELIMS', pillAlive: 'ALIVE', pillSafe: 'SAFE ZONE', radarLabel: 'RADAR',
     stormWarnText: 'GET INSIDE THE ZONE', streakLabel: 'ELIMINATION STREAK',
     szArmoryTitle: 'SAFE ZONE ARMORY', szArmorySub: 'FREE LOADOUT · SEPARATE MAP',
-    szWeapons: 'WEAPONS (15)', szFinish: 'WEAPON FINISH', szGadgets: 'TACTICAL GADGET (5)',
+    szWeapons: 'WEAPONS (20)', szFinish: 'WEAPON FINISH', szGadgets: 'TACTICAL GADGET (5)',
     szDeploy: 'TELEPORT TO COMBAT', szSlot1: 'SLOT 1', szSlot2: 'SLOT 2',
     btnSafeZone: 'SAFE ZONE', btnArmory: 'ARMORY', btnCombatTp: 'COMBAT TP',
     emptySlot: 'EMPTY', factoryFinish: 'FACTORY FINISH',
@@ -372,6 +493,7 @@ const I18N = {
     zoneLabel: 'ZONE', closingWord: 'CLOSING', finalZone: 'FINAL ZONE',
     cacheLabel: 'CACHE', cacheLive: 'CACHE LIVE', nextZone: 'NEXT ZONE',
     playAgain: 'PLAY AGAIN', pressRedeploy: 'PRESS ENTER TO REDEPLOY',
+    fastReload: 'FAST RELOAD!', brittleHit: 'BRITTLE', tierWord: 'TIER',
   },
   vi: {
     navPlay: 'CHƠI', navArmory: 'KHO ĐỒ', navCareer: 'SỰ NGHIỆP', navSettings: 'CÀI ĐẶT',
@@ -380,7 +502,7 @@ const I18N = {
     dailyContracts: 'NHIỆM VỤ NGÀY', resetMidnight: 'LÀM MỚI 00:00',
     combatControls: 'PHÍM ĐIỀU KHIỂN', alwaysSprint: 'TỰ ĐỘNG CHẠY NHANH',
     selectMode: 'CHỌN CHẾ ĐỘ', dropIn: 'XUẤT KÍCH', pressEnter: 'NHẤN ENTER ĐỂ BẮT ĐẦU',
-    tagline: 'Đấu trường 30 đặc vụ. 15 vũ khí gồm Súng Cối, Nảy Tường & Phun Băng, 5 trang bị, Vùng Nóng, Truy Nã & Trạm Nạp Giáp.',
+    tagline: 'Đấu trường 30 đặc vụ. 20 vũ khí phân hạng D→S (Tesla Arc, Pyro, Rifle tự động, Nỏ Ion), 5 trang bị, Vùng Nóng & Truy Nã.',
     lifetimeAura: 'TỔNG AURA', trail: 'VỆT CHẠY',
     settingsTitle: 'CÀI ĐẶT', systemConfig: 'CẤU HÌNH HỆ THỐNG', close: 'ĐÓNG',
     graphicsHead: 'ĐỒ HỌA & HIỆU NĂNG', multiDevice: 'TỐI ƯU ĐA THIẾT BỊ',
@@ -397,8 +519,8 @@ const I18N = {
     careerEyebrow: 'HỒ SƠ CHIẾN ĐẤU', careerTitle: 'SỰ NGHIỆP', weaponMastery: 'THÔNG THẠO VŨ KHÍ (25+ ĐẠN SÁNG · 50+ ĐẠN APEX)',
     matchPaused: 'TẠM DỪNG', holdPosition: 'GIỮ VỊ TRÍ', resume: 'TIẾP TỤC',
     returnSafe: 'VỀ KHU AN TOÀN', quitLobby: 'THOÁT RA SẢNH',
-    modeClassicDesc: '30 đặc vụ · Bản đồ 4400m, 15 vũ khí, 5 trang bị, Vùng Nóng, Truy Nã & Trạm Giáp',
-    modePracticeDesc: '20 đặc vụ · Bản đồ Khu An Toàn riêng, thử miễn phí 15 súng & 5 trang bị, không bo',
+    modeClassicDesc: '30 đặc vụ · Bản đồ 4400m, 20 vũ khí, 5 trang bị, Vùng Nóng, Truy Nã & Trạm Giáp',
+    modePracticeDesc: '20 đặc vụ · Bản đồ Khu An Toàn riêng, thử miễn phí 20 súng & 5 trang bị, không bo',
     perkVanguardDesc: 'Khởi đầu +30 Giáp & tối đa 90 Giáp',
     perkStrikerDesc: '-22% thời gian nạp đạn, -25% hồi Dash & +8% Chí mạng',
     perkScoutDesc: '+10% tốc độ di chuyển & +35% tầm quét Radar',
@@ -406,16 +528,17 @@ const I18N = {
     ctrlMove: 'Di chuyển', ctrlFire: 'Bắn / Trang bị', ctrlSwitch: 'Đổi súng', ctrlSwap: 'Nhặt / Nạp đạn', ctrlDash: 'Lướt né đạn', ctrlSafe: 'An toàn · TP · Súng',
     dashReady: 'SẴN SÀNG LƯỚT',
     buffReady: 'SẴN SÀNG CHIẾN ĐẤU', buffSafe: 'KHU AN TOÀN · BẤT TỬ', buffStealth: 'TÀNG HÌNH · ẨN THÂN',
-    buffPylon: 'TRẠM GIÁP · ĐANG NẠP', buffEmp: 'BỊ KHÓA SÚNG EMP', buffChilled: 'BỊ LÀM CHẬM BĂNG',
+    buffPylon: 'TRẠM GIÁP · ĐANG NẠP', buffEmp: 'BỊ KHÓA SÚNG EMP', buffChilled: 'BỊ LÀM CHẬM BĂNG', buffBurn: 'ĐANG CHÁY · DOT',
     buffDash: 'LƯỚT · MIỄN SÁT THƯƠNG', buffSpeed: 'TĂNG TỐC ĐỘ', buffRegen: 'ĐANG HỒI MÁU',
-    buffMortar: 'SÚNG CỐI · CẦU VỒNG', buffOrdnance: 'ĐẠN PHÁO SẴN SÀNG', buffRotaryHot: 'NÒNG QUÁ NHIỆT',
+    buffMortar: 'SÚNG CỐI · CẦU VỒNG', buffSilent: 'NỎ ION · GIẢM THANH', buffTesla: 'TESLA · SÉT LAN',
+    buffOrdnance: 'ĐẠN PHÁO SẴN SÀNG', buffRotaryHot: 'NÒNG QUÁ NHIỆT',
     buffSpinning: 'ĐANG LÊN TUA', buffMinigunActive: '6 NÒNG KÍCH HOẠT', buffStreakDmg: 'CHUỖI HẠ',
     secOperators: 'ĐẶC VỤ HÀNH TINH', secTrails: 'VỆT DI CHUYỂN', secFinishers: 'HIỆU ỨNG KẾT LIỄU (MUA BẰNG AURA)',
     equipped: 'ĐANG DÙNG', equip: 'TRANG BỊ',
     pillElims: 'HẠ GỤC', pillAlive: 'CÒN SỐNG', pillSafe: 'AN TOÀN', radarLabel: 'RA-ĐA',
     stormWarnText: 'VÀO VÒNG AN TOÀN NGAY', streakLabel: 'CHUỖI HẠ GỤC',
     szArmoryTitle: 'KHO SÚNG AN TOÀN', szArmorySub: 'TRANG BỊ MIỄN PHÍ · MAP RIÊNG',
-    szWeapons: 'VŨ KHÍ (15)', szFinish: 'MÀU SÚNG', szGadgets: 'TRANG BỊ CHIẾN THUẬT (5)',
+    szWeapons: 'VŨ KHÍ (20)', szFinish: 'MÀU SÚNG', szGadgets: 'TRANG BỊ CHIẾN THUẬT (5)',
     szDeploy: 'VÀO ĐẤU TRƯỜNG', szSlot1: 'Ô 1', szSlot2: 'Ô 2',
     btnSafeZone: 'AN TOÀN', btnArmory: 'KHO SÚNG', btnCombatTp: 'CHIẾN ĐẤU',
     emptySlot: 'TRỐNG', factoryFinish: 'BẢN TIÊU CHUẨN',
@@ -450,6 +573,7 @@ const I18N = {
     zoneLabel: 'BO', closingWord: 'ĐANG THU', finalZone: 'BO CUỐI',
     cacheLabel: 'TIẾP TẾ', cacheLive: 'ĐÃ CÓ HÒM', nextZone: 'BO KẾ',
     playAgain: 'CHƠI LẠI', pressRedeploy: 'NHẤN ENTER ĐỂ CHƠI LẠI',
+    fastReload: 'NẠP ĐẠN NHANH!', brittleHit: 'GIÒN BĂNG', tierWord: 'HẠNG',
   },
 };
 
@@ -701,6 +825,8 @@ const UI = {
   armorText: document.getElementById('armorText'),
   slot0: document.getElementById('slot0'),
   slot1: document.getElementById('slot1'),
+  slot0Tier: document.getElementById('slot0Tier'),
+  slot1Tier: document.getElementById('slot1Tier'),
   slot0Name: document.getElementById('slot0Name'),
   slot0Mag: document.getElementById('slot0Mag'),
   slot1Name: document.getElementById('slot1Name'),
@@ -709,8 +835,11 @@ const UI = {
   gadgetName: document.getElementById('gadgetName'),
   gadgetCount: document.getElementById('gadgetCount'),
   weapon: document.getElementById('weaponName'),
+  weaponTierBadge: document.getElementById('weaponTierBadge'),
+  weaponTrait: document.getElementById('weaponTrait'),
   skin: document.getElementById('skinName'),
   mag: document.getElementById('mag'),
+  magCap: document.getElementById('magCap'),
   reloadWrap: document.getElementById('reloadWrap'),
   reloadFill: document.getElementById('reloadFill'),
   dash: document.getElementById('dashHint'),
@@ -736,6 +865,8 @@ const UI = {
   closeSafeZoneBtn: document.getElementById('closeSafeZoneBtn'),
   returnSafeBtn: document.getElementById('returnSafeBtn'),
   safeZonePanel: document.getElementById('safeZonePanel'),
+  szTierFilters: document.getElementById('szTierFilters'),
+  szWeaponStats: document.getElementById('szWeaponStats'),
   safeZoneWeapons: document.getElementById('safeZoneWeapons'),
   safeZoneSkins: document.getElementById('safeZoneSkins'),
   safeZoneGadgets: document.getElementById('safeZoneGadgets'),
@@ -786,19 +917,19 @@ const GRAPHICS_QUALITIES = {
     ambient: false, fx: 0, minimapMs: 135, stormLightning: false,
   },
   medium: {
-    key: 'medium', label: 'Med', dpr: 1.25, resScale: 1.0, maxPixels: 3200000,
-    particles: 190, decals: 64, lights: false, groundScale: 0.55,
-    ambient: true, fx: 1, minimapMs: 90, stormLightning: false,
+    key: 'medium', label: 'Med', dpr: 1.15, resScale: 1.0, maxPixels: 2500000,
+    particles: 170, decals: 56, lights: false, groundScale: 0.50,
+    ambient: true, fx: 1, minimapMs: 95, stormLightning: false,
   },
   high: {
-    key: 'high', label: 'High', dpr: 1.5, resScale: 1.0, maxPixels: 4900000,
-    particles: 300, decals: 120, lights: true, groundScale: 0.70,
-    ambient: true, fx: 2, minimapMs: 65, stormLightning: true,
+    key: 'high', label: 'High', dpr: 1.25, resScale: 1.0, maxPixels: 3100000,
+    particles: 250, decals: 100, lights: true, groundScale: 0.62,
+    ambient: true, fx: 2, minimapMs: 80, stormLightning: true,
   },
   ultra: {
-    key: 'ultra', label: 'Ultra', dpr: 2.0, resScale: 1.0, maxPixels: 7400000,
-    particles: 440, decals: 200, lights: true, groundScale: 0.85,
-    ambient: true, fx: 3, minimapMs: 45, stormLightning: true,
+    key: 'ultra', label: 'Ultra', dpr: 1.45, resScale: 1.0, maxPixels: 4000000,
+    particles: 340, decals: 160, lights: true, groundScale: 0.72,
+    ambient: true, fx: 3, minimapMs: 65, stormLightning: true,
   },
 };
 const GRAPHICS_QUALITY_ORDER = ['verylow', 'low', 'medium', 'high', 'ultra'];
@@ -881,14 +1012,29 @@ function getGraphicsSettings() {
   return GRAPHICS_QUALITIES[getEffectiveQualityKey()];
 }
 
+let _appliedBodyQuality = '';
+
+function updateFpsBadgeOnly() {
+  if (!UI.fpsBadge || !userPrefs.showFps) return;
+  const effectiveKey = getEffectiveQualityKey();
+  const effLabel = GRAPHICS_QUALITIES[effectiveKey].label.toUpperCase();
+  const scalePct = Math.round(DPR * 100);
+  UI.fpsBadge.textContent = (liveFps || '--') + ' FPS · ' + effLabel + ' · ' + scalePct + '%';
+  UI.fpsBadge.classList.toggle('low', liveFps > 0 && liveFps < 35);
+  UI.fpsBadge.classList.toggle('warn', liveFps >= 35 && liveFps < 50);
+}
+
 function updateGraphicsQualityUI() {
   const effectiveKey = getEffectiveQualityKey();
   const effective = GRAPHICS_QUALITIES[effectiveKey];
   const effLabel = effective.label.toUpperCase();
-  document.body.classList.remove(
-    'graphics-verylow', 'graphics-low', 'graphics-medium', 'graphics-high', 'graphics-ultra'
-  );
-  document.body.classList.add('graphics-' + effectiveKey);
+  if (_appliedBodyQuality !== effectiveKey) {
+    document.body.classList.remove(
+      'graphics-verylow', 'graphics-low', 'graphics-medium', 'graphics-high', 'graphics-ultra'
+    );
+    document.body.classList.add('graphics-' + effectiveKey);
+    _appliedBodyQuality = effectiveKey;
+  }
 
   for (const button of document.querySelectorAll('[data-quality]')) {
     const selected = button.dataset.quality === graphicsQuality;
@@ -909,12 +1055,7 @@ function updateGraphicsQualityUI() {
   }
   const perfTier = document.getElementById('menuPerfTier');
   if (perfTier) perfTier.textContent = t('graphicsPrefix') + ' · ' + effLabel;
-  if (UI.fpsBadge && userPrefs.showFps) {
-    const scalePct = Math.round(DPR * 100);
-    UI.fpsBadge.textContent = (liveFps || '--') + ' FPS · ' + effLabel + ' · ' + scalePct + '%';
-    UI.fpsBadge.classList.toggle('low', liveFps > 0 && liveFps < 35);
-    UI.fpsBadge.classList.toggle('warn', liveFps >= 35 && liveFps < 50);
-  }
+  updateFpsBadgeOnly();
 }
 
 function applyGraphicsQuality(rebuildGround = true) {
@@ -1220,18 +1361,20 @@ let audioMuted = false;
 
 const SFX_LAST = Object.create(null);
 const SFX_GAP = {
-  pistol: 45, smg: 46, shotgun: 70, revolver: 60, rifle: 55,
-  pulse: 42, dmr: 55, lmg: 48, sniper: 80, railgun: 95,
-  minigun: 42, minigunSpin: 140, bazooka: 120,
+  pistol: 45, smg: 46, vector: 36, shotgun: 70, autoshot: 68, revolver: 60, rifle: 55,
+  pulse: 42, dmr: 55, crossbow: 72, lmg: 48, sniper: 80, railgun: 95,
+  minigun: 42, minigunSpin: 140, bazooka: 120, flamer: 52, tesla: 58, teslaArc: 68,
   ricochet: 58, bounceShot: 42, cryo: 46, mortar: 110, thermite: 140,
   shield: 140, shieldHit: 48, shieldBreak: 150, pylon: 240,
   hit: 36, crit: 52, hurt: 140, kill: 110, streak: 200, aura: 120, bounty: 200,
   ui: 40, armor: 120, explosion: 85, emp: 120, smoke: 120,
   bounce: 65, boost: 180, crateBreak: 70, swap: 75, throw: 90,
 };
+let activeAudioVoices = 0;
+const MAX_AUDIO_VOICES = 26;
 
 function createArenaImpulse(ac) {
-  const dur = 0.68;
+  const dur = 0.34;
   const len = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
@@ -1394,6 +1537,7 @@ function ensureAudio() {
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     musicNextNote = actx.currentTime + 0.08;
+    applyAudioSettings();
   }
   if (actx.state === 'suspended') {
     const p = actx.resume();
@@ -1407,30 +1551,38 @@ function ensureAudio() {
       }).catch(() => {});
     }
   }
-  applyAudioSettings();
   return true;
 }
 
 function routeAudio(node, bus, pan, reverbAmt = 0) {
   const targetBus = bus || sfxGain || master;
   let out = node;
+  let panner = null;
+  let send = null;
   if (pan && actx.createStereoPanner) {
-    const panner = actx.createStereoPanner();
+    panner = actx.createStereoPanner();
     panner.pan.value = clamp(pan, -1, 1);
     node.connect(panner);
     out = panner;
   }
   out.connect(targetBus);
   if (reverbAmt > 0 && reverbSend) {
-    const send = actx.createGain();
+    send = actx.createGain();
     send.gain.value = reverbAmt;
     out.connect(send);
     send.connect(reverbSend);
   }
+  return () => {
+    try { node.disconnect(); } catch (e) {}
+    if (panner) { try { panner.disconnect(); } catch (e) {} }
+    if (send) { try { send.disconnect(); } catch (e) {} }
+  };
 }
 
 function tone(freq, dur, type = 'sine', vol = 0.15, slide = 0, when = 0, bus = null, pan = 0, opts = null) {
   if (!actx || audioMuted) return;
+  const isMusic = bus === musicGain;
+  if (!isMusic && activeAudioVoices >= MAX_AUDIO_VOICES) return;
   const t0 = actx.currentTime + Math.max(0, when);
   const osc = actx.createOscillator();
   const gain = actx.createGain();
@@ -1445,8 +1597,9 @@ function tone(freq, dur, type = 'sine', vol = 0.15, slide = 0, when = 0, bus = n
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
 
   let head = osc;
+  let flt = null;
   if (opts && opts.cutoff && actx.createBiquadFilter) {
-    const flt = actx.createBiquadFilter();
+    flt = actx.createBiquadFilter();
     flt.type = opts.filterType || 'lowpass';
     flt.frequency.setValueAtTime(opts.cutoff, t0);
     if (opts.endCutoff) flt.frequency.exponentialRampToValueAtTime(Math.max(40, opts.endCutoff), t0 + dur);
@@ -1455,13 +1608,22 @@ function tone(freq, dur, type = 'sine', vol = 0.15, slide = 0, when = 0, bus = n
     head = flt;
   }
   head.connect(gain);
-  routeAudio(gain, bus, pan, opts && opts.reverb ? opts.reverb : 0);
+  const cleanupRoute = routeAudio(gain, bus, pan, opts && opts.reverb ? opts.reverb : 0);
+  if (!isMusic) activeAudioVoices++;
+  osc.onended = () => {
+    if (!isMusic) activeAudioVoices = Math.max(0, activeAudioVoices - 1);
+    try { osc.disconnect(); } catch (e) {}
+    if (flt) { try { flt.disconnect(); } catch (e) {} }
+    cleanupRoute();
+  };
   osc.start(t0);
   osc.stop(t0 + dur + 0.035);
 }
 
 function noiseBurst(dur, vol, cutoff = 1800, when = 0, bus = null, pan = 0, opts = null) {
   if (!actx || audioMuted || !noiseBuffer) return;
+  const isMusic = bus === musicGain;
+  if (!isMusic && activeAudioVoices >= MAX_AUDIO_VOICES) return;
   const t0 = actx.currentTime + Math.max(0, when);
   const src = actx.createBufferSource();
   src.buffer = noiseBuffer;
@@ -1483,7 +1645,14 @@ function noiseBurst(dur, vol, cutoff = 1800, when = 0, bus = null, pan = 0, opts
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(filter);
   filter.connect(gain);
-  routeAudio(gain, bus, pan, opts && opts.reverb ? opts.reverb : 0);
+  const cleanupRoute = routeAudio(gain, bus, pan, opts && opts.reverb ? opts.reverb : 0);
+  if (!isMusic) activeAudioVoices++;
+  src.onended = () => {
+    if (!isMusic) activeAudioVoices = Math.max(0, activeAudioVoices - 1);
+    try { src.disconnect(); } catch (e) {}
+    try { filter.disconnect(); } catch (e) {}
+    cleanupRoute();
+  };
   const offset = Math.random() * Math.max(0.05, noiseBuffer.duration - dur - 0.05);
   src.start(t0, offset);
   src.stop(t0 + dur + 0.035);
@@ -1722,6 +1891,31 @@ function sfx(name, x, y, param = 0) {
       noiseBurst(0.14, 0.34 * v, 1100, 0, null, pan, { endCutoff: 320, reverb: 0.3 });
       tone(420 * jit, 0.18, 'sine', 0.055 * v, 260, 0.02, null, pan);
       break;
+    case 'vector':
+      noiseBurst(0.028, 0.19 * v, 3800 * jit, 0, null, pan, { filterType: 'bandpass', q: 1.1, endCutoff: 1100 });
+      tone(220 * jit, 0.032, 'triangle', 0.09 * v, -135, 0, null, pan);
+      break;
+    case 'autoshot':
+      noiseBurst(0.11, 0.44 * v, 2600 * jit, 0, null, pan, { endCutoff: 420, reverb: 0.22 });
+      tone(102 * jit, 0.12, 'triangle', 0.24 * v, -62, 0, null, pan);
+      tone(680 * jit, 0.032, 'square', 0.038 * v, -260, 0.015, null, pan);
+      break;
+    case 'crossbow':
+      tone(680 * jit, 0.065, 'triangle', 0.095 * v, 420, 0, null, pan);
+      noiseBurst(0.036, 0.12 * v, 5400 * jit, 0, null, pan, { filterType: 'highpass', endCutoff: 2400 });
+      break;
+    case 'flamer':
+      noiseBurst(0.085, 0.22 * v, 1450 * jit, 0, null, pan, { filterType: 'bandpass', q: 0.7, endCutoff: 520, attack: 0.012 });
+      tone(112 * jit, 0.06, 'sawtooth', 0.055 * v, -45, 0, null, pan, { cutoff: 480 });
+      break;
+    case 'tesla':
+      tone(940 * jit, 0.075, 'sawtooth', 0.11 * v, 540, 0, null, pan, { cutoff: 3600, reverb: 0.24 });
+      noiseBurst(0.055, 0.22 * v, 6200 * jit, 0, null, pan, { filterType: 'bandpass', q: 1.8, endCutoff: 1800 });
+      break;
+    case 'teslaArc':
+      tone(1520 * jit, 0.07, 'sine', 0.085 * v, -740, 0, null, pan, { reverb: 0.2 });
+      noiseBurst(0.038, 0.14 * v, 6800, 0, null, pan, { filterType: 'highpass' });
+      break;
     case 'bounty':
       [294, 370, 440].forEach((f, i) =>
         tone(f, 0.22, i === 2 ? 'sawtooth' : 'triangle', 0.09, 0, i * 0.075, null, (i - 1) * 0.18, { cutoff: 2600, reverb: 0.34 }));
@@ -1870,17 +2064,25 @@ function resize() {
   const rawDpr = Math.min(window.devicePixelRatio || 1, quality.dpr) * (quality.resScale || 1);
   const pixelDpr = Math.sqrt(quality.maxPixels / Math.max(1, W * H));
   DPR = clamp(Math.min(rawDpr, pixelDpr), 0.55, 2.0);
-  canvas.width = Math.max(1, Math.floor(W * DPR));
-  canvas.height = Math.max(1, Math.floor(H * DPR));
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
+  const nextW = Math.max(1, Math.floor(W * DPR));
+  const nextH = Math.max(1, Math.floor(H * DPR));
+  if (canvas.width !== nextW || canvas.height !== nextH) {
+    canvas.width = nextW;
+    canvas.height = nextH;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
   cam.baseZoom = clamp(Math.min(W / 1250, H / 730), 0.72, 1.25);
   if (game.state === 'menu' || !cam.zoom) cam.zoom = cam.baseZoom;
 
   const mm = minimap.clientWidth || 174;
   const mmDpr = Math.min(DPR, 1.5);
-  minimap.width = Math.max(1, Math.floor(mm * mmDpr));
-  minimap.height = Math.max(1, Math.floor(mm * mmDpr));
+  const nextMmW = Math.max(1, Math.floor(mm * mmDpr));
+  const nextMmH = Math.max(1, Math.floor(mm * mmDpr));
+  if (minimap.width !== nextMmW || minimap.height !== nextMmH) {
+    minimap.width = nextMmW;
+    minimap.height = nextMmH;
+  }
 }
 
 function screenToWorld(sx, sy) {
@@ -2366,6 +2568,7 @@ function generateObstacles() {
     return true;
   };
 
+  const CRATE_SIZES = [[60, 60], [72, 72], [84, 62]];
   // Curated tactical cover rings around each district landmark.
   for (const d of DISTRICTS) {
     const count = d.style === 'core' ? 4 : 3;
@@ -2373,11 +2576,12 @@ function generateObstacles() {
       const a = (i / count) * TAU + rand(-0.35, 0.35);
       const dist = d.style === 'core' ? 265 : rand(165, 255);
       const isHoriz = Math.random() < 0.5;
-      const w = isHoriz ? rand(96, 152) : rand(56, 78);
-      const h = isHoriz ? rand(56, 78) : rand(96, 152);
       const type = d.style === 'docks' ? 'container'
         : d.style === 'foundry' ? pick(['container', 'crate'])
         : pick(['container', 'rock', 'crate']);
+      const cs = type === 'crate' ? pick(CRATE_SIZES) : null;
+      const w = cs ? cs[0] : (isHoriz ? rand(96, 152) : rand(56, 78));
+      const h = cs ? cs[1] : (isHoriz ? rand(56, 78) : rand(96, 152));
       add(d.x + Math.cos(a) * dist - w / 2, d.y + Math.sin(a) * dist - h / 2, w, h, type);
     }
   }
@@ -2389,8 +2593,9 @@ function generateObstacles() {
     const n = randInt(2, 4);
     for (let i = 0; i < n; i++) {
       const type = pick(['crate', 'crate', 'rock', 'container']);
-      const w = type === 'crate' ? rand(56, 86) : rand(72, 150);
-      const h = type === 'crate' ? rand(56, 86) : rand(64, 138);
+      const cs = type === 'crate' ? pick(CRATE_SIZES) : null;
+      const w = cs ? cs[0] : rand(72, 150);
+      const h = cs ? cs[1] : rand(64, 138);
       add(cx + rand(-165, 165) - w / 2, cy + rand(-165, 165) - h / 2, w, h, type);
     }
   }
@@ -2398,8 +2603,9 @@ function generateObstacles() {
   // Scattered tactical cover & destructible supply crates.
   for (let i = 0; i < 74; i++) {
     const type = pick(['crate', 'crate', 'rock', 'rock', 'container']);
-    const w = type === 'crate' ? rand(52, 80) : rand(56, 132);
-    const h = type === 'crate' ? rand(52, 80) : rand(56, 128);
+    const cs = type === 'crate' ? pick(CRATE_SIZES) : null;
+    const w = cs ? cs[0] : rand(56, 132);
+    const h = cs ? cs[1] : rand(56, 128);
     add(rand(130, WORLD - 130 - w), rand(130, WORLD - 130 - h), w, h, type);
   }
   return list;
@@ -2530,18 +2736,22 @@ function generateDecor() {
 }
 
 const FLOOR_WEAPON_POOL = [
-  'smg', 'smg', 'smg', 'smg', 'smg', 'smg',
-  'shotgun', 'shotgun', 'shotgun', 'shotgun', 'shotgun',
-  'revolver', 'revolver', 'revolver', 'revolver', 'revolver',
-  'rifle', 'rifle', 'rifle', 'rifle', 'rifle', 'rifle', 'rifle',
-  'pulse', 'pulse', 'pulse', 'pulse', 'pulse', 'pulse',
-  'dmr', 'dmr', 'dmr', 'dmr', 'dmr', 'dmr',
-  'lmg', 'lmg', 'lmg', 'lmg', 'lmg', 'lmg',
-  'ricochet', 'ricochet', 'ricochet', 'ricochet', 'ricochet',
-  'cryo', 'cryo', 'cryo', 'cryo', 'cryo',
+  'smg', 'smg', 'smg', 'smg', 'smg',
+  'shotgun', 'shotgun', 'shotgun', 'shotgun',
+  'revolver', 'revolver', 'revolver', 'revolver',
+  'vector', 'vector', 'vector', 'vector',
+  'autoshot', 'autoshot', 'autoshot', 'autoshot',
+  'rifle', 'rifle', 'rifle', 'rifle', 'rifle',
+  'pulse', 'pulse', 'pulse', 'pulse', 'pulse',
+  'dmr', 'dmr', 'dmr', 'dmr', 'dmr',
+  'crossbow', 'crossbow', 'crossbow', 'crossbow',
+  'lmg', 'lmg', 'lmg', 'lmg', 'lmg',
+  'ricochet', 'ricochet', 'ricochet', 'ricochet',
+  'cryo', 'cryo', 'cryo', 'cryo',
+  'flamer', 'flamer', 'flamer', 'flamer',
   'mortar', 'mortar', 'mortar', 'mortar',
-  'sniper', 'sniper', 'sniper', 'sniper', 'sniper',
-  'railgun', 'minigun', 'bazooka', 'bazooka',
+  'sniper', 'sniper', 'sniper', 'sniper',
+  'railgun', 'tesla', 'minigun', 'bazooka', 'bazooka',
 ];
 
 function generatePickups() {
@@ -2575,7 +2785,7 @@ function generatePickups() {
   // Curated guaranteed Tier 5 apex spawns in Royale mode only (never in Practice mode).
   if (!practice) {
     const heavySpots = DISTRICTS.slice().sort(() => Math.random() - 0.5);
-    const heavyWeapons = ['bazooka', 'minigun', 'railgun'];
+    const heavyWeapons = ['bazooka', 'minigun', 'railgun', 'tesla'];
     for (let h = 0; h < heavyWeapons.length; h++) {
       const spot = heavySpots[h % heavySpots.length];
       for (let tries = 0; tries < 60; tries++) {
@@ -2601,17 +2811,17 @@ function generateSafeZoneLayout() {
   safeZoneDummies = [];
   if (!isPracticeMode()) return;
 
-  // Dedicated 1400x820 Safe Zone Map: Armory Bay (15 weapons: 8 + 7) + 5 Gadgets + Skin Forge + Firing Range
+  // Dedicated 1400x820 Safe Zone Map: Armory Bay (20 weapons: 2 rows x 10) + 5 Gadgets + Skin Forge + Firing Range
   const keysList = Object.keys(WEAPONS);
   for (let i = 0; i < keysList.length; i++) {
-    const row = i < 8 ? 0 : 1;
-    const col = row === 0 ? i : (i - 8);
+    const row = i < 10 ? 0 : 1;
+    const col = row === 0 ? i : (i - 10);
     safeZoneStations.push({
       kind: 'weapon',
       weapon: keysList[i],
-      x: (row === 0 ? 114 : 163) + col * 98,
-      y: 196 + row * 114,
-      r: 20,
+      x: 104 + col * 78,
+      y: 192 + row * 112,
+      r: 17,
     });
   }
   const gadgetIds = ['frag', 'emp', 'smoke', 'thermite', 'shield'];

@@ -43,6 +43,20 @@ function spawnBullet(opts) {
   b.disc = !!opts.disc;
   b.cryo = !!opts.cryo;
   b.chill = opts.chill || 0;
+  b.flame = !!opts.flame;
+  b.burn = opts.burn || 0;
+  b.tesla = !!opts.tesla;
+  b.chainRange = opts.chainRange || 0;
+  b.chainTargets = opts.chainTargets || 1;
+  b.chainDmgMul = opts.chainDmgMul || 0;
+  b.shieldDmgMul = opts.shieldDmgMul || 1;
+  b.armorPen = opts.armorPen || 0;
+  b.armorMul = opts.armorMul || 1;
+  b.falloffStart = opts.falloffStart || 0;
+  b.falloffMin = opts.falloffMin != null ? opts.falloffMin : 1;
+  b.pointBlankBonus = opts.pointBlankBonus || 0;
+  b.longshotBonus = opts.longshotBonus || 0;
+  b.overdrive = !!opts.overdrive;
   b.masteryTier = opts.masteryTier || 0;
   b.smokeT = 0;
   return b;
@@ -223,6 +237,9 @@ function makeEntity(opts) {
     boostPadCd: 0,
     jamT: 0,
     slowT: 0,
+    burnT: 0,
+    burnOwner: null,
+    burnTickT: 0,
     speedBoostT: 0,
     stealth: false,
     stealthBreakT: 0,
@@ -538,8 +555,11 @@ function switchWeapon(slotIdx) {
   p.heat = 0;
   p.bloom = 0;
   p.spinSoundT = 0;
-  p.cooldown = Math.min(p.cooldown, 0.12);
-  p.weaponChangeT = 0.22;
+  p.reloadSnapUsed = false;
+  const swapW = WEAPONS[p.weapon];
+  const swapDur = (swapW && swapW.swapTime) || 0.22;
+  p.cooldown = Math.min(p.cooldown, swapDur * 0.55);
+  p.weaponChangeT = swapDur;
   if (p.inSafeZone) {
     safeZoneTargetSlot = slotIdx;
     if (typeof syncSafeZonePanelUI === 'function') syncSafeZonePanelUI();
@@ -551,11 +571,30 @@ function switchWeapon(slotIdx) {
 function startReload(e) {
   if (!e || !e.alive) return;
   const w = WEAPONS[e.weapon];
-  if (e.reloading || e.mag >= w.mag) return;
+  if (e.reloading) {
+    // Active Tactical Reload: pressing Reload inside the 55%..82% sweet-spot finishes immediately.
+    if (e.isPlayer && !e.reloadSnapUsed) {
+      const prog = 1 - e.reloadT / Math.max(0.001, e.reloadTotal);
+      e.reloadSnapUsed = true;
+      if (prog >= 0.55 && prog <= 0.82) {
+        e.reloadT = 0;
+        const prevFx = _fxSafeMap;
+        _fxSafeMap = !!e.inSafeZone;
+        const txt = typeof t === 'function' ? t('fastReload') : 'FAST RELOAD!';
+        spawnText(e.x, e.y - e.r - 18, txt, '#ffd166', 12, 0.85);
+        spawnParticle('shock', e.x, e.y, 0, 0, 0.26, 0.26, 48, '#ffd166', 0);
+        sfx('crit');
+        _fxSafeMap = prevFx;
+      }
+    }
+    return;
+  }
+  if (e.mag >= w.mag) return;
   const dur = w.reload * (e.reloadMul || 1);
   e.reloading = true;
   e.reloadT = dur;
   e.reloadTotal = dur;
+  e.reloadSnapUsed = false;
   e.burstLeft = 0;
   e.spin = 0;
   e.spinSoundT = 0;
@@ -580,6 +619,25 @@ function updateWeapon(e, dt) {
   e.boostPadCd = Math.max(0, (e.boostPadCd || 0) - dt);
   e.jamT = Math.max(0, (e.jamT || 0) - dt);
   e.slowT = Math.max(0, (e.slowT || 0) - dt);
+  if (e.inSafeZone) {
+    e.burnT = 0;
+    e.burnTickT = 0;
+    e.burnOwner = null;
+  } else if (e.burnT > 0 && e.alive) {
+    e.burnT = Math.max(0, e.burnT - dt);
+    e.burnTickT = (e.burnTickT || 0) - dt;
+    if (e.burnTickT <= 0) {
+      e.burnTickT = 0.25;
+      damage(e, 3.5, e.burnOwner && e.burnOwner !== e ? e.burnOwner : null, {
+        weapon: 'flamer', burn: true, trueDamage: false,
+      });
+      if (getGraphicsSettings().fx >= 1) {
+        spawnParticle('spark', e.x + rand(-6, 6), e.y + rand(-6, 6),
+          rand(-25, 25), rand(-55, -20), 0.24, 0.24, 2.1, '#ff9a3c', 3);
+      }
+    }
+    if (e.burnT <= 0) e.burnOwner = null;
+  }
   e.speedBoostT = Math.max(0, (e.speedBoostT || 0) - dt);
   e.stealthBreakT = Math.max(0, (e.stealthBreakT || 0) - dt);
   e.weaponChangeT = Math.max(0, e.weaponChangeT - dt);
@@ -681,6 +739,7 @@ function updateWeapon(e, dt) {
     if (e.reloadT <= 0) {
       e.reloading = false;
       e.reloadT = 0;
+      e.reloadSnapUsed = false;
       e.mag = WEAPONS[e.weapon].mag;
       syncSlotFromEntity(e);
       // Tactile magazine lock-in micro-spring.
@@ -725,7 +784,7 @@ function fireRound(e, angle, isBurstFollowup = false) {
   const dmgMul = 1 + skin.bonus;
   const accent = skin.bonus > 0 ? skin.color : w.color;
   const tracer = skin.bonus > 0 ? skin.color : w.tracer;
-  e.stealthBreakT = 0.85;
+  e.stealthBreakT = w.silent ? 0.25 : 0.85;
   e.stealth = false;
   const moving = e.isPlayer && (Math.hypot(e.moveX || 0, e.moveY || 0) > 0.15);
   if (w.heatSpread) {
@@ -830,16 +889,20 @@ function fireRound(e, angle, isBurstFollowup = false) {
     return true;
   }
 
+  const overdrive = !!(w.overdriveBonus && (e.heat || 0) > 0.58);
+  const overdriveMul = overdrive ? (1 + w.overdriveBonus) : 1;
+  const bulletColor = overdrive ? '#ff6e27' : tracer;
+
   for (let i = 0; i < w.pellets; i++) {
     const a = angle + (Math.random() - 0.5) * 2 * spread;
     bullets.push(spawnBullet({
       x: mx, y: my,
       vx: Math.cos(a) * w.speed,
       vy: Math.sin(a) * w.speed,
-      dmg: w.dmg * damageMul,
+      dmg: w.dmg * damageMul * overdriveMul,
       owner: e,
       weapon: e.weapon,
-      color: tracer,
+      color: bulletColor,
       maxDist: w.range * rand(0.93, 1.05),
       angle: a,
       pierce: w.pierce || 0,
@@ -857,19 +920,36 @@ function fireRound(e, angle, isBurstFollowup = false) {
       disc: !!w.disc,
       cryo: !!w.cryo,
       chill: w.chill || 0,
+      flame: !!w.flame,
+      burn: w.burn || 0,
+      tesla: !!w.tesla,
+      chainRange: w.chainRange || 0,
+      chainTargets: w.chainTargets || 1,
+      chainDmgMul: w.chainDmgMul || 0,
+      shieldDmgMul: w.shieldDmgMul || 1,
+      armorPen: w.armorPen || 0,
+      armorMul: w.armorMul || 1,
+      falloffStart: w.falloffStart || 0,
+      falloffMin: w.falloffMin != null ? w.falloffMin : 1,
+      pointBlankBonus: w.pointBlankBonus || 0,
+      longshotBonus: w.longshotBonus || 0,
+      overdrive,
       masteryTier,
       inSafeZone: !!e.inSafeZone,
     }));
   }
 
-  const flashScale = w.model === 'shotgun' ? 1.55
+  const flashScale = (w.model === 'shotgun' || w.model === 'autoshot') ? 1.5
     : w.model === 'bazooka' ? 1.95
     : (w.model === 'sniper' || w.model === 'railgun') ? 1.75
+    : w.model === 'tesla' ? 1.4
+    : w.model === 'flamer' ? 1.35
+    : w.model === 'crossbow' ? 0.55
     : w.model === 'minigun' ? 1.15
     : w.model === 'lmg' ? 1.18
-    : w.model === 'smg' ? 0.85 : 1;
+    : (w.model === 'smg' || w.model === 'vector') ? 0.85 : 1;
   spawnParticle('flash', flashX, flashY, 0, 0, 0.06, 0.06, 13 * flashScale,
-    skin.bonus > 0 ? accent : '#ffe9b0', 0, angle);
+    w.flame ? '#ff9d3b' : (skin.bonus > 0 ? accent : '#ffe9b0'), 0, angle);
 
   if (w.explosive) {
     // Authentic bazooka rear backblast flame & exhaust plume
@@ -892,18 +972,18 @@ function fireRound(e, angle, isBurstFollowup = false) {
   if (e.isPlayer && (w.model === 'sniper' || w.model === 'railgun') && gfx.fx >= 1) {
     spawnParticle('shock', flashX, flashY, 0, 0, 0.22, 0.22, 34, accent, 0);
   }
-  if (e.isPlayer && gfx.fx >= 1 && (w.model !== 'minigun' || Math.random() < 0.45)) {
+  if (e.isPlayer && gfx.fx >= 1 && !w.silent && (w.model !== 'minigun' || Math.random() < 0.45)) {
     spawnParticle('muzzleRing', flashX, flashY, 0, 0, 0.11, 0.11,
-      w.model === 'shotgun' || w.model === 'bazooka' ? 28 : 19, accent, 0, angle);
+      w.model === 'shotgun' || w.model === 'autoshot' || w.model === 'bazooka' ? 28 : 19, accent, 0, angle);
   }
-  const sparkCount = w.model === 'minigun' ? (gfx.fx >= 1 ? 2 : 1) : (gfx.fx >= 1 ? 3 : 1);
+  const sparkCount = w.flame ? (gfx.fx >= 1 ? 3 : 1) : (w.model === 'minigun' ? (gfx.fx >= 1 ? 2 : 1) : (gfx.fx >= 1 ? 3 : 1));
   for (let i = 0; i < sparkCount; i++) {
     const a = angle + rand(-0.4, 0.4);
     const speed = rand(120, 340);
     spawnParticle('spark', flashX, flashY, Math.cos(a) * speed, Math.sin(a) * speed,
       rand(0.08, 0.17), 0.17, rand(1, 2.2), accent, 6);
   }
-  const casingChance = w.explosive ? 0 : (w.model === 'minigun' ? 0.5 : 0.78);
+  const casingChance = (w.explosive || w.silent || w.flame || w.cryo || w.tesla || w.disc) ? 0 : (w.model === 'minigun' ? 0.5 : 0.78);
   if (e.isPlayer && gfx.fx >= 1 && Math.random() < casingChance) {
     const side = Math.random() < 0.5 ? -1 : 1;
     const ejectAngle = angle + side * Math.PI / 2;
@@ -924,7 +1004,7 @@ function fireRound(e, angle, isBurstFollowup = false) {
     game.shake = Math.max(game.shake, w.kick);
     const kickScale = w.model === 'minigun' ? 0.45 : 0.72;
     kickCamera(-Math.cos(angle) * w.kick * kickScale, -Math.sin(angle) * w.kick * kickScale);
-  } else if (!e.inSafeZone && !isPlayerInSafeMap()) {
+  } else if (!e.inSafeZone && !isPlayerInSafeMap() && !w.silent) {
     addGunPing(e.x, e.y);
   }
   sfx(w.sound, e.x, e.y);
@@ -1059,12 +1139,12 @@ function explodeArea(x, y, radius, maxDmg, source, tag = 'BLAST', opts = {}) {
 
   const r2 = radius * radius;
   // Separate Safe Zone Map explosions ONLY affect firing-range target dummies.
-  // EMP blasts overload and shatter active Shield Domes in radius.
+  // Explosive blasts also damage active Shield Domes in radius.
   for (let i = 0; i < domes.length; i++) {
     const dm = domes[i];
     if (!!dm.inSafeZone !== !!inSafe || dm.owner === source || dm.hp <= 0) continue;
-    if (distance(x, y, dm.x, dm.y) <= g.radius + dm.r) {
-      dm.hp -= 185;
+    if (distance(x, y, dm.x, dm.y) <= radius + dm.r) {
+      dm.hp -= Math.max(40, maxDmg * 0.85);
       dm.hitFlash = 0.2;
       for (let s = 0; s < 6; s++) {
         const a = rand(0, TAU);
@@ -1544,10 +1624,10 @@ function damageObstacle(o, dmg, source) {
         pickups.push({ kind: 'gadget', gadget: pick(['frag', 'emp', 'smoke', 'thermite', 'shield']), x: cx, y: cy, phase: rand(0, TAU), dropLock: 0.15, spawnT: 0.35 });
       } else {
         const crateWeapons = [
-          'smg', 'shotgun', 'revolver',
+          'smg', 'shotgun', 'revolver', 'vector', 'autoshot', 'crossbow',
           'rifle', 'rifle', 'pulse', 'pulse', 'dmr', 'dmr',
-          'lmg', 'lmg', 'ricochet', 'ricochet', 'cryo', 'cryo', 'mortar', 'mortar', 'sniper', 'sniper',
-          'bazooka', 'minigun', 'railgun',
+          'lmg', 'lmg', 'ricochet', 'ricochet', 'cryo', 'cryo', 'flamer', 'mortar', 'mortar', 'sniper', 'sniper',
+          'bazooka', 'minigun', 'railgun', 'tesla',
         ];
         pickups.push({
           kind: 'weapon',
@@ -1960,7 +2040,9 @@ function findBotLoot(b) {
     else if (p.kind === 'weapon') {
       const nw = WEAPONS[p.weapon];
       const ns = skinInfo(p.skin);
-      if (nw.tier > curW.tier || (nw.tier === curW.tier && ns.bonus > curS.bonus + 0.01)) {
+      const nr = weaponTierRank(nw);
+      const cr = weaponTierRank(curW);
+      if (nr > cr || (nr === cr && ns.bonus > curS.bonus + 0.01)) {
         useful = true;
         prio = p.supply ? 0.5 : 0.85;
       }
@@ -2381,25 +2463,7 @@ function updateBullets(dt) {
       const ny = b.y + uy * stepLen;
 
       // Dedicated Safe Zone Map bullet simulation (100% isolated from Combat Map)
-      // EMP blasts overload and shatter active Shield Domes in radius.
-  for (let i = 0; i < domes.length; i++) {
-    const dm = domes[i];
-    if (!!dm.inSafeZone !== !!inSafe || dm.owner === source || dm.hp <= 0) continue;
-    if (distance(x, y, dm.x, dm.y) <= g.radius + dm.r) {
-      dm.hp -= 185;
-      dm.hitFlash = 0.2;
-      for (let s = 0; s < 6; s++) {
-        const a = rand(0, TAU);
-        spawnParticle('spark', dm.x + Math.cos(a) * dm.r * 0.7, dm.y + Math.sin(a) * dm.r * 0.7,
-          Math.cos(a) * 140, Math.sin(a) * 140, 0.24, 0.24, 2.2, '#5ee7ff', 4);
-      }
-      if (dm.hp <= 0 && source === player) {
-        const msg = typeof t === 'function' ? t('shieldShatter') : 'SHIELD SHATTERED';
-        spawnText(dm.x, dm.y - 24, msg, '#5ee7ff', 13, 1.0);
-      }
-    }
-  }
-  if (inSafe) {
+      if (inSafe) {
         if (nx < 34 || nx > SAFE_MAP_W - 34 || ny < 34 || ny > SAFE_MAP_H - 34) {
           if (b.bounces > 0) {
             const hitX = nx < 34 || nx > SAFE_MAP_W - 34;
@@ -2457,10 +2521,19 @@ function updateBullets(dt) {
           const allowCrit = !w || w.canCrit !== false;
           const critChance = (w ? w.critBonus || 0 : 0) + (b.owner ? b.owner.critBonus || 0 : 0);
           const isCrit = allowCrit && (w && w.pellets === 1) && (perp < hitDummy.r * 0.34 || Math.random() < critChance);
-          const finalDmg = isCrit ? b.dmg * ((w && w.critMul) || 1.42) : b.dmg;
+          const hitDist = b.travelled + stepLen * 0.5;
+          const baseDmg = computeBallisticDamage(b, hitDist, hitDummy);
+          const finalDmg = isCrit ? baseDmg * ((w && w.critMul) || 1.42) : baseDmg;
           spawnHitSparks(nx, ny, isCrit ? '#ffd166' : b.color);
           spawnParticle('shock', nx, ny, 0, 0, 0.2, 0.2, isCrit ? 44 : 32, isCrit ? '#ffd166' : b.color, 0);
-          damageDummy(hitDummy, finalDmg, b.owner, { crit: isCrit });
+          damageDummy(hitDummy, finalDmg, b.owner, {
+            crit: isCrit,
+            armorPen: b.armorPen || 0,
+            armorMul: b.armorMul || 1,
+          });
+          if (b.tesla && b.chainRange > 0) {
+            triggerTeslaChain(b, hitDummy, nx, ny, finalDmg, true);
+          }
           if (b.pierce > 0) {
             b.pierce--;
             b.hitId = hitDummy.id;
@@ -2585,7 +2658,7 @@ function updateBullets(dt) {
         const ix = b.x + (nx - b.x) * domeT;
         const iy = b.y + (ny - b.y) * domeT;
         const hitDist = b.travelled + stepLen * domeT;
-        domeHit.hp -= b.dmg;
+        domeHit.hp -= b.dmg * (b.shieldDmgMul || 1);
         domeHit.hitFlash = 0.16;
         spawnHitSparks(ix, iy, '#5ee7ff');
         sfx('shieldHit', ix, iy);
@@ -2739,14 +2812,15 @@ function updateBullets(dt) {
           done = true;
           break;
         }
-        // Skill-rewarding Crit detection: direct center-line hit or precision crit roll.
+        // Skill-rewarding Crit detection + ballistic falloff, point-blank, longshot & brittle passives.
         const perp = Math.abs((hit.x - b.x) * uy - (hit.y - b.y) * ux);
         const w = WEAPONS[b.weapon];
         const canCrit = (b.owner === player || (b.owner && b.owner.elite)) && (!w || w.canCrit !== false);
         const critChance = (w ? w.critBonus || 0 : 0) + (b.owner ? b.owner.critBonus || 0 : 0);
         const isCrit = canCrit && (w && w.pellets === 1) && (perp < hit.r * 0.34 || Math.random() < critChance);
         const critMul = (w && w.critMul) || 1.42;
-        const finalDmg = isCrit ? b.dmg * critMul : b.dmg;
+        const baseDmg = computeBallisticDamage(b, hitDist, hit);
+        const finalDmg = isCrit ? baseDmg * critMul : baseDmg;
 
         if (b.knockback) {
           hit.boostVelX += ux * b.knockback * 4.5;
@@ -2758,6 +2832,14 @@ function updateBullets(dt) {
             spawnParticle('shard', ix, iy, rand(-90, 90), rand(-90, 90), 0.25, 0.25, 3.2, '#9cf6ff', 4, rand(0, TAU));
           }
         }
+        if (b.burn > 0) {
+          hit.burnT = Math.max(hit.burnT || 0, b.burn);
+          hit.burnOwner = b.owner;
+          if (!hit.burnTickT || hit.burnTickT > 0.25) hit.burnTickT = 0.2;
+          // Fire reveals cloaked operators cleanly.
+          hit.stealth = false;
+          hit.stealthBreakT = Math.max(hit.stealthBreakT || 0, 2.2);
+        }
         spawnHitSparks(ix, iy, isCrit ? '#ffd166' : b.color);
         spawnParticle('shock', ix, iy, 0, 0, 0.22, 0.22, isCrit ? 46 : 34, isCrit ? '#ffd166' : b.color, 0);
         if (b.owner === player && b.bounceCount > 0) {
@@ -2768,7 +2850,12 @@ function updateBullets(dt) {
           dist: hitDist,
           crit: isCrit,
           bounces: b.bounceCount,
+          armorPen: b.armorPen || 0,
+          armorMul: b.armorMul || 1,
         });
+        if (b.tesla && b.chainRange > 0) {
+          triggerTeslaChain(b, hit, ix, iy, finalDmg, false);
+        }
 
         if (b.pierce > 0) {
           b.pierce--;
@@ -2841,6 +2928,95 @@ function updateBullets(dt) {
 /* ---------------------------------------------------------
    Damage / Elimination
    --------------------------------------------------------- */
+function computeBallisticDamage(b, hitDist, target) {
+  let dmg = b.dmg;
+  if (b.falloffStart > 0 && b.falloffMin < 1 && hitDist > b.falloffStart) {
+    const span = Math.max(1, b.maxDist - b.falloffStart);
+    const t = clamp((hitDist - b.falloffStart) / span, 0, 1);
+    dmg *= lerp(1, b.falloffMin, t);
+  }
+  if (b.pointBlankBonus > 0 && hitDist <= 165) {
+    dmg *= (1 + b.pointBlankBonus);
+  }
+  if (b.longshotBonus > 0 && hitDist >= 550) {
+    dmg *= (1 + b.longshotBonus);
+  }
+  // Cryo-chilled targets become brittle and take +15% bonus damage from non-cryo rounds.
+  if (!b.cryo && target && target.slowT > 0) {
+    dmg *= 1.15;
+  }
+  return dmg;
+}
+
+function triggerTeslaChain(b, hitTarget, ix, iy, baseDmg, inSafe) {
+  const prevFx = _fxSafeMap;
+  _fxSafeMap = !!inSafe;
+  const maxRange = b.chainRange || 175;
+  const maxR2 = maxRange * maxRange;
+  const maxChains = b.chainTargets || 1;
+  const hitSet = [hitTarget];
+  let curX = ix;
+  let curY = iy;
+  let curDmg = baseDmg;
+
+  for (let hop = 0; hop < maxChains; hop++) {
+    let best = null;
+    let bestD2 = maxR2;
+    if (inSafe) {
+      for (let i = 0; i < safeZoneDummies.length; i++) {
+        const dm = safeZoneDummies[i];
+        if (!dm.alive || hitSet.includes(dm)) continue;
+        const dx = dm.x - curX;
+        const dy = dm.y - curY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          best = dm;
+        }
+      }
+    } else {
+      const ents = allEntities();
+      for (let i = 0; i < ents.length; i++) {
+        const e = ents[i];
+        if (!e.alive || e.inSafeZone || e === b.owner || hitSet.includes(e)) continue;
+        const dx = e.x - curX;
+        const dy = e.y - curY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          best = e;
+        }
+      }
+    }
+    if (!best) break;
+    hitSet.push(best);
+    curDmg *= (b.chainDmgMul || 0.54);
+    const mx = (curX + best.x) * 0.5 + rand(-18, 18);
+    const my = (curY + best.y) * 0.5 + rand(-18, 18);
+    spawnBeam(curX, curY, mx, my, '#7be8ff', 2.8, 0.14);
+    spawnBeam(mx, my, best.x, best.y, '#d6fbff', 2.4, 0.14);
+    spawnHitSparks(best.x, best.y, '#7be8ff');
+    if (inSafe) {
+      damageDummy(best, curDmg, b.owner, {
+        crit: false,
+        armorPen: b.armorPen || 0,
+        armorMul: b.armorMul || 1,
+      });
+    } else {
+      damage(best, curDmg, b.owner === best ? null : b.owner, {
+        weapon: b.weapon,
+        dist: Math.sqrt(bestD2),
+        armorPen: b.armorPen || 0,
+        armorMul: b.armorMul || 1,
+      });
+    }
+    sfx('teslaArc', best.x, best.y);
+    curX = best.x;
+    curY = best.y;
+  }
+  _fxSafeMap = prevFx;
+}
+
 function damage(target, amount, source, opts = {}) {
   if (!target.alive || game.state !== 'playing') return;
   if (target.inSafeZone) return;
@@ -2864,9 +3040,11 @@ function damage(target, amount, source, opts = {}) {
   const hadArmor = target.armor > 0;
   let absorbed = 0;
   if (!opts.trueDamage && target.armor > 0) {
-    absorbed = Math.min(target.armor, dmg * 0.6);
+    const armorEff = Math.max(0.12, 0.6 * (1 - (opts.armorPen || 0)));
+    const aMul = opts.armorMul || 1;
+    absorbed = Math.min(target.armor, dmg * armorEff * aMul);
     target.armor -= absorbed;
-    dmg -= absorbed;
+    dmg = Math.max(0, dmg - absorbed / aMul);
   }
   const totalDealt = dmg + absorbed;
   target.hp -= dmg;
@@ -2947,6 +3125,9 @@ function killEntity(e, source, byStorm, info = {}) {
   e.burstLeft = 0;
   e.spin = 0;
   e.heat = 0;
+  e.burnT = 0;
+  e.burnTickT = 0;
+  e.burnOwner = null;
   e.triggerHeld = false;
 
   if (source && source !== e) source.kills++;
@@ -2993,10 +3174,10 @@ function killEntity(e, source, byStorm, info = {}) {
     if (dist > source.longestKill) source.longestKill = dist;
     if (typeof track === 'function') {
       track('kills', 1);
-      if (weapon === 'sniper' || weapon === 'railgun') track('sniperKills', 1);
-      else if (weapon === 'shotgun') track('shotgunKills', 1);
-      else if (weapon === 'rifle' || weapon === 'dmr' || weapon === 'pulse' || weapon === 'ricochet') track('rifleKills', 1);
-      else if (weapon === 'lmg' || weapon === 'minigun' || weapon === 'bazooka' || weapon === 'cryo' || weapon === 'mortar') track('heavyKills', 1);
+      if (weapon === 'sniper' || weapon === 'railgun' || weapon === 'crossbow') track('sniperKills', 1);
+      else if (weapon === 'shotgun' || weapon === 'autoshot') track('shotgunKills', 1);
+      else if (weapon === 'rifle' || weapon === 'dmr' || weapon === 'pulse' || weapon === 'ricochet' || weapon === 'vector') track('rifleKills', 1);
+      else if (weapon === 'lmg' || weapon === 'minigun' || weapon === 'bazooka' || weapon === 'cryo' || weapon === 'mortar' || weapon === 'flamer' || weapon === 'tesla') track('heavyKills', 1);
       if (dist >= 900) track('longshot', 1);
     }
   }
@@ -3069,8 +3250,8 @@ function dropLoot(e) {
       drop({ kind: 'weapon', weapon: e.weapon, skin: e.skin });
     } else {
       const dropPool = e.elite
-        ? ['rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper', 'minigun', 'bazooka', 'railgun']
-        : ['smg', 'shotgun', 'revolver', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper', 'bazooka', 'minigun'];
+        ? ['vector', 'autoshot', 'crossbow', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'flamer', 'mortar', 'lmg', 'sniper', 'minigun', 'bazooka', 'railgun', 'tesla']
+        : ['smg', 'shotgun', 'revolver', 'vector', 'autoshot', 'crossbow', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'flamer', 'mortar', 'lmg', 'sniper', 'bazooka', 'minigun'];
       drop({
         kind: 'weapon',
         weapon: pick(dropPool),
@@ -3248,8 +3429,10 @@ function applyAutoPickup(e, p) {
     if (!e.isPlayer) {
       const cur = WEAPONS[e.weapon];
       const curSkin = skinInfo(e.skin);
-      const better = next.tier > cur.tier ||
-        (next.tier === cur.tier && nextSkin.bonus > curSkin.bonus + 0.001);
+      const nr = weaponTierRank(next);
+      const cr = weaponTierRank(cur);
+      const better = nr > cr ||
+        (nr === cr && nextSkin.bonus > curSkin.bonus + 0.001);
       if (!better) return false;
       equipWeaponToEntity(e, p, 0);
       pickupBurst(p);
@@ -3405,9 +3588,11 @@ function damageDummy(dm, amount, source, opts = {}) {
   let absorbed = 0;
   const hadArmor = dm.armor > 0;
   if (dm.armor > 0) {
-    absorbed = Math.min(dm.armor, dmg * 0.6);
+    const armorEff = Math.max(0.12, 0.6 * (1 - (opts.armorPen || 0)));
+    const aMul = opts.armorMul || 1;
+    absorbed = Math.min(dm.armor, dmg * armorEff * aMul);
     dm.armor -= absorbed;
-    dmg -= absorbed;
+    dmg = Math.max(0, dmg - absorbed / aMul);
   }
   const totalDealt = dmg + absorbed;
   dm.hp -= dmg;
@@ -3557,7 +3742,7 @@ function teleportToCombat() {
   p.armor = Math.max(p.armor, getPlayerPerk().id === 'vanguard' ? 60 : 40);
   p.reloading = false; p.reloadT = 0;
   p.burstLeft = 0; p.spin = 0; p.heat = 0; p.bloom = 0;
-  p.jamT = 0; p.slowT = 0; p.speedBoostT = 0;
+  p.jamT = 0; p.slowT = 0; p.burnT = 0; p.burnTickT = 0; p.burnOwner = null; p.speedBoostT = 0;
   p.stealth = false; p.stealthBreakT = 0; p.pylonLink = null; p.dashCd = 0;
   for (let i = 0; i < 2; i++) {
     if (p.slots[i]) p.slots[i].mag = WEAPONS[p.slots[i].weapon].mag;
@@ -3599,7 +3784,7 @@ function returnToSafeZone() {
   p.armor = p.maxArmor;
   p.reloading = false; p.reloadT = 0;
   p.burstLeft = 0; p.spin = 0; p.heat = 0; p.bloom = 0;
-  p.jamT = 0; p.slowT = 0; p.speedBoostT = 0;
+  p.jamT = 0; p.slowT = 0; p.burnT = 0; p.burnTickT = 0; p.burnOwner = null; p.speedBoostT = 0;
   p.stealth = false; p.stealthBreakT = 0; p.pylonLink = null; p.dashCd = 0;
   for (let i = 0; i < 2; i++) {
     if (p.slots[i]) p.slots[i].mag = WEAPONS[p.slots[i].weapon].mag;
@@ -3667,7 +3852,7 @@ function respawnPracticeBot(b) {
   b.activeSlot = 0;
   b.reloading = false; b.reloadT = 0;
   b.burstLeft = 0; b.spin = 0; b.heat = 0; b.triggerHeld = false;
-  b.jamT = 0; b.slowT = 0;
+  b.jamT = 0; b.slowT = 0; b.burnT = 0; b.burnTickT = 0; b.burnOwner = null;
   b.killStreak = 0; b.streakT = 0; b.lastHitT = -99; b.hitFlash = 0;
   b.target = null; b.lootTarget = null; b.coverSpot = null; b.wander = null;
   b._los = false; b._losTarget = null; b._losT = 0;
@@ -3862,7 +4047,7 @@ function initHotZone() {
 
 function spawnHotZoneLoot() {
   if (!hotZone || isPracticeMode()) return;
-  const weaponPool = ['rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'mortar', 'lmg', 'sniper'];
+  const weaponPool = ['vector', 'autoshot', 'crossbow', 'rifle', 'pulse', 'dmr', 'ricochet', 'cryo', 'flamer', 'mortar', 'lmg', 'sniper'];
   const defs = [
     { kind: 'weapon', weapon: pick(weaponPool), skin: randomSkin(1.45) },
     { kind: 'weapon', weapon: pick(weaponPool), skin: randomSkin(1.45) },
@@ -3951,8 +4136,8 @@ function updateSupplyDrop(dt) {
     }
   }
 
-  const apexWeapons = ['railgun', 'bazooka', 'minigun'];
-  const bonusWeapons = ['sniper', 'lmg', 'dmr', 'pulse', 'ricochet', 'cryo', 'mortar'];
+  const apexWeapons = ['railgun', 'bazooka', 'minigun', 'tesla'];
+  const bonusWeapons = ['vector', 'autoshot', 'crossbow', 'sniper', 'lmg', 'dmr', 'pulse', 'ricochet', 'cryo', 'flamer', 'mortar'];
   const skin = randomSkin(4.2);
   const bonusSkin = randomSkin(2.6);
   const addSupply = (def, ox = 0, oy = 0) => {

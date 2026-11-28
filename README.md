@@ -31,7 +31,13 @@ Open `index.html` in any modern desktop or mobile browser.
   - **Frag Grenade**: Bounces off cover with a pulsing blast-radius indicator, deals heavy AoE damage, shatters crates, and triggers barrel chain reactions.
   - **EMP Pulse**: Strips enemy armor, deals shock damage, slows targets, and jams enemy weapons.
   - **Smoke Canister**: Deploys a billowing tactical smoke cloud that breaks enemy bot line-of-sight.
-- **15 Distinct Weapons**: Pistol, SMG, Shotgun, Revolver, Rifle, **Pulse AR** (3-round burst plasma rifle), DMR, LMG, **Ricochet** (wall/dome bouncing energy disc), **Cryo Beam** (chilling frost projector), **Mortar** (parabolic over-cover explosive shell launcher), Sniper, **Railgun** (piercing electromagnetic beam), **6-Barrel Minigun** (rotary spin-up suppression cannon), and **Bazooka** (accelerating high-explosive rocket launcher).
+- **20 Weapons Ranked `D → S`**:
+  - **D-Tier**: Pistol (`SIDEARM`, `+6%` move speed & `0.14s` fast draw).
+  - **C-Tier**: SMG (`AUTO`), Shotgun (`PUMP`, 7 pellets, `+20%` point-blank), Revolver (`SEMI`, `30%` Armor Pen, `1.55×` crit).
+  - **B-Tier**: Vector (`1180 RPM` SMG), Striker-12 (`AUTO` drum shotgun, `1.45×` crate dmg), **Rifle (`460 RPM` full-auto AR)**, Pulse AR (`3-round burst`, `15%` Armor Pen), DMR (`25%` Armor Pen), **Ion Bow** (silent, `1×` target pierce, `35%` Armor Pen).
+  - **A-Tier**: LMG (`75-mag`, cover shred), Ricochet (`3×` bounce, `+22%` per bounce), Cryo Beam (`slow + 15% Brittle debuff`), **Pyro** (`twin flame stream`, burn DoT, anti-stealth), Mortar (`lob over cover`), Sniper (`45%` Armor Pen, `+15%` longshot).
+  - **S-Tier**: Railgun (`2×` pierce, `60%` Armor Pen), **Tesla Arc** (`2-target` chain lightning, `1.5×` Dome shield shred), Minigun (`1320 RPM` + `+16%` hot overdrive), Bazooka (`92+28` blast, `2×` crate dmg).
+- **Active Tactical Reload & Armor Penetration**: Press `R` inside the golden `55%–82%` reload bar sweet-spot to snap-finish reloading immediately; specialized caliber/energy weapons bypass portions of enemy armor via `armorPen` & `armorMul`.
 - **Interactive Arena Environment**:
   - **Destructible Crates**: Wooden supply crates crack under gunfire, shatter into splinters, and can drop bonus medkits, armor, gadgets, or skinned weapons.
   - **Explosive Fuel Barrels**: Shoot barrels to detonate fiery chain reactions across compounds.
@@ -39,7 +45,7 @@ Open `index.html` in any modern desktop or mobile browser.
 - **Match Modes & Tactical Kits**:
   - Modes:
     - **Royale**: 30 operators (`1` player + `29` bots) on the expanded `4400×4400` 8-district map with extended 9-phase storm (~5 min) and supply caches.
-    - **Practice**: Dedicated **Safe Zone Map** (`1400×820` standalone armory & ballistic firing-range facility with all 12 weapons, all 5 finishes, all 3 gadgets, 3 regenerating target dummies, collapsible Quick Armory `[B]`, and glowing **COMBAT TP** portal `[T]`) separated completely from the full `4400×4400` Combat Arena. Combat Arena features **zero floor weapon drops**, **no storm or zone countdown timer**, 19 continuously respawning bots wielding random weapons (always **20** active operators), instant combat respawn, and one-click **`SAFE ZONE [H]`** return.
+    - **Practice**: Dedicated **Safe Zone Map** (`1400×820` standalone armory & ballistic firing-range facility with all 20 weapons, all 5 finishes, all 5 gadgets, 3 regenerating target dummies, collapsible Quick Armory `[B]`, and glowing **COMBAT TP** portal `[T]`) separated completely from the full `4400×4400` Combat Arena. Combat Arena features **zero floor weapon drops**, **no storm or zone countdown timer**, 19 continuously respawning bots wielding random weapons (always **20** active operators), instant combat respawn, and one-click **`SAFE ZONE [H]`** return.
   - Free Tactical Kits: **Vanguard** (+30 starting Armor & 90 max), **Striker** (-22% reload, -25% dash CD, +8% crit), **Scout** (+10% speed & +35% radar range), **Medic** (faster regen to 85% HP & +55 HP medkits + speed boost).
 - **Critical Hits & Combat Feel**: Center-line precision shots trigger `1.42×` **CRIT** hits with golden spark bursts, diamond hitmarkers, and crisp chimes.
 - **Upgraded Tactical Bot AI**: Bots actively seek nearby upgrades/medkits/armor/supply drops, evade live grenades, respect smoke clouds, and elites can flush targets behind cover with gadgets.
@@ -60,6 +66,29 @@ Engineered to stay smooth on weak laptops/phones while scaling up for high-end P
   - Delayed damage-drain HP bar and off-screen supply/grenade edge indicators.
 
 ## Releases
+
+### v0.1.8
+- **Letter-Based Weapon Tier System (`D / C / B / A / S`)**: Replaced numeric tiers across weapon cards, Quick Armory, Safe Zone pedestals, floor loot badges, swap comparison prompts, loadout slot cards, HUD badges, and Career mastery rows.
+- **Weapon Class Identity & Mechanics Overhaul**:
+  - Upgraded **Rifle** to a `460 RPM` full-auto assault rifle (`28-round` mag), expanded **Shotgun** to 7 pellets (`+20%` point-blank), bumped **Ricochet** to `3` bounces (`+22%` per bounce), **Ion Bow** gains `1×` pierce + `35%` Armor Pen, **Cryo Beam** applies `+15%` Brittle amplification, **Pyro** fires twin flame streams that reveal stealthed foes, **Tesla Arc** chains to `2` nearby targets, and **Minigun** gains `+16%` hot overdrive damage.
+  - Added **Active Tactical Reload** (press `R` inside the golden `55%–82%` reload bar sweet-spot for an instant snap reload), **Armor Penetration (`armorPen`)**, smooth distance damage falloff, and weapon-specific swap speed (`swapTime`).
+- **Quick Armory & Weapon HUD Upgrades**: Added tier filter chips (`ALL / S / A / B / C / D`) and live 4-bar weapon comparison stats (`DMG / RPM / RNG / CTRL`) inside Safe Zone Quick Armory, plus HUD Tier Letter Badge, Weapon Trait line, and `MAG / CAP` display.
+
+### v0.1.7
+- **High-Spec Frame Stutter Elimination**:
+  - Removed GPU `backdrop-filter: blur(...)` compositing stalls on live HUD overlays (`topbar`, `zoneBar`, `minimapWrap`, vital/weapon plates, Quick Armory) and removed `1Hz` DOM/body class mutations (`updateFpsBadgeOnly()`, `_appliedBodyQuality` guard).
+  - Eliminated synchronous forced layout reflows (`offsetWidth` reads replaced with WAAPI transforms), pre-cached constant `setLineDash` arrays, replaced per-frame `createRadialGradient` calls in Hot Zone/Portal with cached radial light sprites, quantized destructible crate dimensions, and pre-warmed sprite caches on match start (`prewarmRenderSprites()`).
+  - Optimized Web Audio convolver duration (`0.34s`), added polyphony voice cap (`26`), node cleanup on `onended`, and removed redundant per-SFX gain resets inside `ensureAudio()`.
+  - Tuned HIGH/ULTRA pixel fillrate caps and calmer Auto-Adapt hysteresis so high-DPI displays never oscillate buffer resolution mid-fight.
+- **Arsenal Expanded to 20 Weapons**:
+  - **VECTOR (`VC`, Tier 3)**: Ultra-fast close-quarters PDW (`1120 RPM`).
+  - **STRIKER-12 (`ST`, Tier 3)**: Rotary 12-round automatic combat shotgun.
+  - **ION BOW (`IB`, Tier 3)**: High-precision silent plasma crossbow with `24%` crit bonus and radar ping suppression.
+  - **PYRO (`PY`, Tier 4)**: Pressurized flamethrower applying burn Damage-over-Time (`burnT`).
+  - **TESLA ARC (`TS`, Tier 5)**: Electromagnetic chain-lightning emitter that arcs across nearby targets and shreds shields (`1.35×` dome damage).
+- **Upgraded Weapon & Character Models**:
+  - Hi-DPI (`2.5×`) pre-baked weapon silhouettes across all 20 guns with beveled receivers, ventilated barrels, triggers, muzzle brakes, and custom geometry.
+  - Multi-layer armored exosuit torsos (`96×96`) with rear jet-thruster backpacks, shoulder pauldrons, animated stride boots, live dash/boost thruster flames, articulated forearms/gauntlets, and `128×128` planetary spheres with exo-collar frames.
 
 ### v0.1.6
 - **15th Weapon — Plasma Mortar (`MT`, Tier 4)**:

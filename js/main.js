@@ -93,6 +93,7 @@ function startMatch() {
   pings = [];
   zone = mode.practice ? null : createZone();
   if (typeof invalidateRenderCaches === 'function') invalidateRenderCaches();
+  if (typeof prewarmRenderSprites === 'function') prewarmRenderSprites();
   if (typeof setSafeZonePanelOpen === 'function') setSafeZonePanelOpen(false);
   safeZoneTargetSlot = -1;
 
@@ -182,9 +183,12 @@ function beginPlay() {
   }
   const span = UI.countdown.querySelector('span');
   span.textContent = 'FIGHT';
-  span.style.animation = 'none';
-  void span.offsetWidth;
-  span.style.animation = '';
+  if (span.animate && !REDUCED_MOTION) {
+    span.animate([
+      { transform: 'scale(1.18)', opacity: 0.72 },
+      { transform: 'scale(1)', opacity: 1 },
+    ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
   clearCountdownHide();
   countdownHideTimer = setTimeout(() => {
     UI.countdown.classList.add('hidden');
@@ -455,9 +459,12 @@ function setCountdownText() {
   game.countdownStep = step;
   const span = UI.countdown.querySelector('span');
   span.textContent = String(step);
-  span.style.animation = 'none';
-  void span.offsetWidth;
-  span.style.animation = '';
+  if (span.animate && !REDUCED_MOTION) {
+    span.animate([
+      { transform: 'scale(1.18)', opacity: 0.72 },
+      { transform: 'scale(1)', opacity: 1 },
+    ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
 }
 
 function update(dt) {
@@ -541,7 +548,7 @@ function trackGraphicsPerformance(now, rawMs, workMs) {
   fpsWindowStart = now;
   fpsWindowFrames = 0;
   liveFps = Math.round(fps);
-  updateGraphicsQualityUI();
+  if (typeof updateFpsBadgeOnly === 'function') updateFpsBadgeOnly();
 
   if (!userPrefs.autoAdapt) {
     lowFpsWindows = 0;
@@ -549,18 +556,18 @@ function trackGraphicsPerformance(now, rawMs, workMs) {
     return;
   }
 
-  // Only step down when FPS is genuinely low AND frame/render time confirms GPU/CPU pressure.
-  if ((fps < 44 && liveFrameMs > 22) || liveWorkMs > 18) {
+  // Only step down after sustained real CPU/GPU pressure (avoids high-DPI resize ping-pong).
+  if ((fps < 38 && liveFrameMs > 26) || liveWorkMs > 22) {
     lowFpsWindows++;
     highFpsWindows = 0;
-    if (lowFpsWindows >= 2 && adaptiveQualityReduction < GRAPHICS_QUALITY_ORDER.indexOf(graphicsQuality)) {
+    if (lowFpsWindows >= 3 && adaptiveQualityReduction < GRAPHICS_QUALITY_ORDER.indexOf(graphicsQuality)) {
       lowFpsWindows = 0;
       setAdaptiveQualityReduction(adaptiveQualityReduction + 1);
     }
-  } else if (fps > 55 && liveFrameMs < 18.5 && liveWorkMs < 11) {
+  } else if (fps > 54 && liveFrameMs < 19 && liveWorkMs < 12) {
     highFpsWindows++;
     lowFpsWindows = 0;
-    if (highFpsWindows >= 6 && adaptiveQualityReduction > 0) {
+    if (highFpsWindows >= 8 && adaptiveQualityReduction > 0) {
       highFpsWindows = 0;
       setAdaptiveQualityReduction(adaptiveQualityReduction - 1);
     }

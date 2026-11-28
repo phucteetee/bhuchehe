@@ -868,6 +868,7 @@ function renderCareer() {
     let html = '';
     for (const key in WEAPONS) {
       const weapon = WEAPONS[key];
+      const tm = typeof weaponTierMeta === 'function' ? weaponTierMeta(weapon) : { code: weapon.tier || 'D' };
       const kills = Math.max(0, Math.floor(Number(p.weaponKills[key]) || 0));
       const pct = Math.round(Math.min(1, kills / 50) * 100);
       const color = weapon.color || '#5ee7ff';
@@ -876,6 +877,7 @@ function renderCareer() {
         : kills >= 25 ? ' · ✦ ' + tr('masteryGlow', 'GLOW TRACER') : '';
       html += '<div class="masteryRow' + (kills >= 50 ? ' maxed' : kills >= 25 ? ' veteran' : '') + '">' +
         '<div class="masteryTop">' +
+        '<span class="masteryTier tier-' + tm.code + '">' + tm.code + '</span>' +
         '<span class="masteryName" style="color:' + color + '">' + weapon.name + '</span>' +
         '<span class="masteryLevel">' + masteryLabel(kills) + perkTag + '</span>' +
         '<span class="masteryKills">' + kills.toLocaleString('en-US') + '</span></div>' +

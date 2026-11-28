@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-<title>BATTLEGROUND — Tactical Royale v0.1.6</title>
-<link rel="stylesheet" href="style.css?v=17" />
+<title>BATTLEGROUND — Tactical Royale v0.1.8</title>
+<link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -56,8 +56,10 @@
       <button type="button" class="szSlotBtn active" data-sz-slot="0" data-i18n="szSlot1">SLOT 1</button>
       <button type="button" class="szSlotBtn" data-sz-slot="1" data-i18n="szSlot2">SLOT 2</button>
     </div>
-    <div class="szSectionLabel" data-i18n="szWeapons">WEAPONS (15)</div>
+    <div class="szSectionLabel" data-i18n="szWeapons">WEAPONS (20)</div>
+    <div id="szTierFilters" class="szFilterRow" role="group" aria-label="Filter weapons by tier"></div>
     <div id="safeZoneWeapons" class="szWeaponGrid"></div>
+    <div id="szWeaponStats" class="szStatsCard"></div>
     <div class="szSectionLabel" data-i18n="szFinish">WEAPON FINISH</div>
     <div id="safeZoneSkins" class="szChipRow"></div>
     <div class="szSectionLabel" data-i18n="szGadgets">TACTICAL GADGET (5)</div>
@@ -90,8 +92,8 @@
   <div id="pickupPrompt" class="hidden" aria-live="polite">
     <kbd id="pickupKey">E</kbd>
     <div class="pickupMeta">
-      <div id="pickupTitle">SWAP GOLD RIFLE (+12%)</div>
-      <small id="pickupSub">TIER 3 · DMG 38 · HIGH IMPACT</small>
+      <div id="pickupTitle">▲ [B] GOLD RIFLE (+12%)</div>
+      <small id="pickupSub">B-TIER · DPS 163 · MAG 28 · FULL-AUTO AR</small>
     </div>
   </div>
 
@@ -114,10 +116,12 @@
       <div class="slotCard active" id="slot0" data-slot="0">
         <span class="slotKey">1</span>
         <div class="slotInfo"><b id="slot0Name">PISTOL</b><small id="slot0Mag">12</small></div>
+        <span class="slotTier tier-D" id="slot0Tier">D</span>
       </div>
       <div class="slotCard empty" id="slot1" data-slot="1">
         <span class="slotKey">2</span>
         <div class="slotInfo"><b id="slot1Name">EMPTY</b><small id="slot1Mag">—</small></div>
+        <span class="slotTier" id="slot1Tier">—</span>
       </div>
       <div class="slotCard gadget" id="gadgetSlot">
         <span class="slotKey">G</span>
@@ -128,12 +132,13 @@
       <div class="weaponMainRow">
         <div class="weaponMeta">
           <canvas id="hudWeapon" width="126" height="36" aria-hidden="true"></canvas>
-          <div id="weaponName">PISTOL</div>
+          <div id="weaponNameRow"><span class="tierBadge tier-D" id="weaponTierBadge">D</span><div id="weaponName">PISTOL</div></div>
+          <div id="weaponTrait">SIDEARM · SEMI · +6% SPEED</div>
           <div id="skinName">FACTORY FINISH</div>
         </div>
-        <div id="ammoRow"><span id="mag">12</span><span class="slash">/</span><span class="inf">∞</span></div>
+        <div id="ammoRow"><span id="mag">12</span><span id="magCap">/12</span><span class="slash">·</span><span class="inf">∞</span></div>
       </div>
-      <div id="reloadWrap"><div id="reloadFill"></div></div>
+      <div id="reloadWrap"><div id="reloadSweetSpot" aria-hidden="true"></div><div id="reloadFill"></div></div>
     </div>
     <div id="dashHint" class="ready"><span id="dashLabel">SPACE · DASH READY</span></div>
   </div>
@@ -174,7 +179,7 @@
       <div class="brandMark" aria-hidden="true"><span></span></div>
       <div class="brandTitles">
         <div class="brandLogo">BATTLE<span>GROUND</span></div>
-        <div class="brandVer">RELEASE 0.1.6 · TACTICAL ROYALE</div>
+        <div class="brandVer">RELEASE 0.1.8 · TACTICAL ROYALE</div>
       </div>
     </div>
 
@@ -257,9 +262,9 @@
 
     <!-- Center Stage: Hero Title Crest over Live Animated Arena -->
     <section class="lobbyCenter" aria-hidden="false">
-      <div class="seasonTag"><i class="liveDot"></i> SEASON 01 · RELEASE 0.1.6</div>
+      <div class="seasonTag"><i class="liveDot"></i> SEASON 01 · RELEASE 0.1.8</div>
       <h1>BATTLE<span>GROUND</span></h1>
-      <p class="tagline" data-i18n="tagline">30-operator expanded arena. 15 weapons including Mortar, Ricochet &amp; Cryo Beam, 5 gadgets, Hot Zones, Bounties &amp; Shield Pylons.</p>
+      <p class="tagline" data-i18n="tagline">30-operator expanded arena. 20 D→S tier weapons (Tesla Arc, Pyro, Full-Auto Rifle, Ion Bow), 5 gadgets, Hot Zones &amp; Bounties.</p>
       <div class="rankProgressBox">
         <div class="profileLine">
           <b id="lifetimeAura">0</b>
@@ -492,7 +497,7 @@
   <div class="panel pausePanel">
     <div class="menuTopTools">
       <button type="button" class="miniChip" data-fps-toggle aria-pressed="false">FPS HUD: OFF</button>
-      <span class="verTag">v0.1.6</span>
+      <span class="verTag">v0.1.8</span>
     </div>
     <div class="eyebrow" data-i18n="matchPaused">MATCH PAUSED</div>
     <h2 data-i18n="holdPosition">HOLD POSITION</h2>
@@ -563,10 +568,10 @@
   </div>
 </div>
 
-<script src="js/core.js?v=17"></script>
-<script src="js/profile.js?v=17"></script>
-<script src="js/combat.js?v=17"></script>
-<script src="js/render.js?v=17"></script>
-<script src="js/main.js?v=17"></script>
+<script src="js/core.js?v=19"></script>
+<script src="js/profile.js?v=19"></script>
+<script src="js/combat.js?v=19"></script>
+<script src="js/render.js?v=19"></script>
+<script src="js/main.js?v=19"></script>
 </body>
 </html>
